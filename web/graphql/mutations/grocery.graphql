@@ -1,0 +1,49 @@
+mutation CreateGroceryList($spaceId: ID!, $name: String!) {
+  createGroceryList(spaceId: $spaceId, name: $name) { id name }
+}
+
+mutation RenameGroceryList($spaceId: ID!, $listId: ID!, $name: String!) {
+  renameGroceryList(spaceId: $spaceId, listId: $listId, name: $name) { id name }
+}
+
+mutation DeleteGroceryList($spaceId: ID!, $listId: ID!) {
+  deleteGroceryList(spaceId: $spaceId, listId: $listId)
+}
+
+mutation AddGroceryItems($spaceId: ID!, $listId: ID!, $items: [GroceryItemInput!]!) {
+  addGroceryItems(spaceId: $spaceId, listId: $listId, items: $items) { id }
+}
+
+mutation ModifyGroceryItem(
+  $spaceId: ID!
+  $listId: ID!
+  $itemId: ID!
+  $name: String!
+  $note: String
+  $quantity: Decimal
+  $unit: Unit
+  $checked: Boolean!
+) {
+  modifyGroceryItem(
+    spaceId: $spaceId
+    listId: $listId
+    itemId: $itemId
+    name: $name
+    note: $note
+    quantity: $quantity
+    unit: $unit
+    checked: $checked
+  ) { id }
+}
+
+mutation DeleteGroceryItem($spaceId: ID!, $listId: ID!, $itemId: ID!) {
+  deleteGroceryItem(spaceId: $spaceId, listId: $listId, itemId: $itemId)
+}
+
+mutation ClearCheckedGroceryItems($spaceId: ID!, $listId: ID!) {
+  clearCheckedGroceryItems(spaceId: $spaceId, listId: $listId) { id }
+}
+
+mutation ReorderGroceryItems($spaceId: ID!, $listId: ID!, $itemIds: [ID!]!) {
+  reorderGroceryItems(spaceId: $spaceId, listId: $listId, itemIds: $itemIds) { id }
+}

@@ -1,0 +1,11 @@
+query Space($spaceId: ID!) {
+  space(spaceId: $spaceId) {
+    id
+    name
+    members {
+      role
+      user { id displayName email }
+    }
+    pendingInvites { email role createdAt }
+  }
+}

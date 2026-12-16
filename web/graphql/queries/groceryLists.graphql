@@ -1,0 +1,6 @@
+query GroceryLists($spaceId: ID!) {
+  groceryLists(spaceId: $spaceId) {
+    id
+    name
+  }
+}

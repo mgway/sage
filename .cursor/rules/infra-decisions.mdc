@@ -1,0 +1,45 @@
+---
+description: Constraints when changing Sage CDK stacks (data, Lambdas, DNS, static site)
+globs: infra/**/*.{ts,mjs},scripts/deploy-*.sh
+alwaysApply: false
+---
+
+# CDK design decisions
+
+Match the existing stack. These choices exist because a simpler default breaks deploy or runtime.
+
+## One table
+
+All entities share `AppTable`: `pk`/`sk`, on-demand, point-in-time recovery, and GSIs `gs1`–`gs5` with `gsNpk`/`gsNsk`. Key shapes are defined on the OneTable models in `server/src/dynamoTable.ts`. A new query path that needs an index is a GSI on this table plus the model attributes, not a second table.
+
+Table, user pool, and buckets use `RemovalPolicy.DESTROY`. The web bucket also sets `autoDeleteObjects`. Leave that unless the change is explicitly about retaining data across stack deletion.
+
+## Lambdas bundle the server package as CJS
+
+Backend functions are `NodejsFunction` on Node.js 22:
+
+- `projectRoot` is `server/`, `depsLockFilePath` is `server/package-lock.json`.
+- `bundling.format` is `OutputFormat.CJS` and `forceDockerBundling` is false.
+- The GraphQL function's `afterBundling` hook copies `server/src/schema.graphql` into the asset. Apollo's CJS dependencies break under the esbuild ESM `require` shim, so do not switch that function to ESM.
+
+Handlers stay in `server/src/`. The stack only wires entry, env, timeout, and IAM. The GraphQL handler must not import the recipe-import runner: that module loads `sharp`, and the GraphQL function has no Sharp layer. Start an import by invoking the import Lambda (`InvocationType: Event`).
+
+## Sharp is a layer, and those Lambdas are x86_64
+
+`PhotoThumbFn` and `RecipeImportFn` externalize `sharp` and use the x86_64 layer from `infra/lambda/layers/sharp-x64.zip` (pH200/sharp-layer, fetched by `ensure-sharp-layer-zip.mjs`). Keep both functions on `Architecture.X86_64`. S3 notifications are `OBJECT_CREATED` for `spaces/` + `original.{jpg,jpeg,png,webp}` only.
+
+The media bucket is private, read through CloudFront OAC. Browser uploads rely on the bucket CORS origins (local dev ports, extra `webOrigins`, and `https://sage.<zone>`). Objects tagged `removed=true` expire after 3 days.
+
+Only the import Lambda may call Bedrock (`bedrock:InvokeModel`). The model id is the `BEDROCK_MODEL_ID` environment variable.
+
+## Cognito custom domain needs the parent A record
+
+The hosted UI domain is `<stack-name>.auth.<zone>` (for example `sage-prod.auth.silverbottle.net`). Cognito refuses that name unless `auth.<zone>` has an A record. That parent record is shared by every app in the zone. Collector already publishes `auth.silverbottle.net` → `192.0.2.1` (TEST-NET-1). Sage does not create it again. Pass `-c createAuthParent=true` only when deploying into an account where that record is absent.
+
+The web client is a public client (`generateSecret: false`) with authorization-code only. Callback and logout URLs are localhost plus `https://sage.<zone>/…`. The edge certificate covers `sage.<zone>`, `*.sage.<zone>`, and the Cognito host. The API certificate is separate and regional, for `api.sage.<zone>` on API Gateway.
+
+## Static export rewrite
+
+`web` is `output: 'export'` with `trailingSlash`, so objects are `recipes/index.html`. A CloudFront custom error that returns `/index.html` for `/recipes/` serves the home document at the deep URL and breaks the route payload.
+
+The viewer-request function rewrites extension-less URIs to `…/index.html`, leaves `/_next/` and filenames that contain a dot unchanged, and adds a trailing slash before `index.html`. The 403/404 responses that return `/index.html` are only for missing keys. Keep that split when changing the distribution.

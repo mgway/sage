@@ -1,0 +1,188 @@
+import {GraphQLError} from 'graphql';
+import {
+    addGroceryItems,
+    clearCheckedGroceryItems,
+    createGroceryList,
+    deleteGroceryItem,
+    deleteGroceryList,
+    modifyGroceryItem,
+    renameGroceryList,
+    reorderGroceryItems,
+} from '../groceryService.js';
+import {
+    confirmRecipePhotoUpload,
+    createRecipe,
+    deleteRecipe,
+    modifyRecipe,
+    prepareRecipeImport,
+    removeRecipePhoto,
+    reorderRecipePhotos,
+    requestRecipePhotoUpload,
+    startRecipeImport,
+    type RecipeWrite,
+} from '../recipeService.js';
+import {
+    createSpace,
+    deleteSpace,
+    inviteSpaceMember,
+    modifySpace,
+    removeSpaceMember,
+    revokeSpaceInvite,
+} from '../spaceService.js';
+import type {GraphQLContext} from './context.js';
+import {requireSpaceMember, requireSpaceOwner} from './spaceAccess.js';
+
+type SpaceId = {spaceId: string};
+
+function userId(context: GraphQLContext): string {
+    if (!context.user.id) {
+        throw new GraphQLError('Authentication required');
+    }
+    return context.user.id;
+}
+
+export const mutationResolvers = {
+    Mutation: {
+        async createSpace(_: unknown, {name}: {name: string}, context: GraphQLContext) {
+            return createSpace(userId(context), name);
+        },
+        async modifySpace(_: unknown, {spaceId, name}: SpaceId & {name: string}, context: GraphQLContext) {
+            await requireSpaceOwner(context, spaceId);
+            return modifySpace(spaceId, name);
+        },
+        async deleteSpace(_: unknown, {spaceId}: SpaceId, context: GraphQLContext) {
+            await requireSpaceOwner(context, spaceId);
+            return deleteSpace(spaceId);
+        },
+        async inviteSpaceMember(_: unknown, {spaceId, email}: SpaceId & {email: string}, context: GraphQLContext) {
+            await requireSpaceOwner(context, spaceId);
+            return inviteSpaceMember(spaceId, email, userId(context));
+        },
+        async revokeSpaceInvite(_: unknown, {spaceId, email}: SpaceId & {email: string}, context: GraphQLContext) {
+            await requireSpaceOwner(context, spaceId);
+            return revokeSpaceInvite(spaceId, email);
+        },
+        async removeSpaceMember(_: unknown, {spaceId, userId: memberId}: SpaceId & {userId: string}, context: GraphQLContext) {
+            await requireSpaceOwner(context, spaceId);
+            return removeSpaceMember(spaceId, memberId);
+        },
+
+        async createRecipe(_: unknown, {spaceId, input}: SpaceId & {input: RecipeWrite}, context: GraphQLContext) {
+            await requireSpaceMember(context, spaceId);
+            return createRecipe(spaceId, input);
+        },
+        async modifyRecipe(_: unknown, {spaceId, id, input}: SpaceId & {id: string; input: RecipeWrite}, context: GraphQLContext) {
+            await requireSpaceMember(context, spaceId);
+            return modifyRecipe(spaceId, id, input);
+        },
+        async deleteRecipe(_: unknown, {spaceId, id}: SpaceId & {id: string}, context: GraphQLContext) {
+            await requireSpaceMember(context, spaceId);
+            return deleteRecipe(spaceId, id);
+        },
+        async prepareRecipeImport(
+            _: unknown,
+            {spaceId, files}: SpaceId & {files: {contentType: string}[]},
+            context: GraphQLContext,
+        ) {
+            await requireSpaceMember(context, spaceId);
+            return prepareRecipeImport(spaceId, files);
+        },
+        async startRecipeImport(_: unknown, {spaceId, recipeId}: SpaceId & {recipeId: string}, context: GraphQLContext) {
+            await requireSpaceMember(context, spaceId);
+            return startRecipeImport(spaceId, recipeId);
+        },
+        async requestRecipePhotoUpload(
+            _: unknown,
+            {spaceId, recipeId, contentType}: SpaceId & {recipeId: string; contentType: string},
+            context: GraphQLContext,
+        ) {
+            await requireSpaceMember(context, spaceId);
+            return requestRecipePhotoUpload(spaceId, recipeId, contentType);
+        },
+        async confirmRecipePhotoUpload(
+            _: unknown,
+            args: SpaceId & {recipeId: string; photoId: string; contentType: string},
+            context: GraphQLContext,
+        ) {
+            await requireSpaceMember(context, args.spaceId);
+            return confirmRecipePhotoUpload(args.spaceId, args.recipeId, args.photoId, args.contentType);
+        },
+        async removeRecipePhoto(
+            _: unknown,
+            {spaceId, recipeId, photoId}: SpaceId & {recipeId: string; photoId: string},
+            context: GraphQLContext,
+        ) {
+            await requireSpaceMember(context, spaceId);
+            return removeRecipePhoto(spaceId, recipeId, photoId);
+        },
+        async reorderRecipePhotos(
+            _: unknown,
+            {spaceId, recipeId, photoIds}: SpaceId & {recipeId: string; photoIds: string[]},
+            context: GraphQLContext,
+        ) {
+            await requireSpaceMember(context, spaceId);
+            return reorderRecipePhotos(spaceId, recipeId, photoIds);
+        },
+
+        async createGroceryList(_: unknown, {spaceId, name}: SpaceId & {name: string}, context: GraphQLContext) {
+            await requireSpaceMember(context, spaceId);
+            return createGroceryList(spaceId, name);
+        },
+        async renameGroceryList(
+            _: unknown,
+            {spaceId, listId, name}: SpaceId & {listId: string; name: string},
+            context: GraphQLContext,
+        ) {
+            await requireSpaceMember(context, spaceId);
+            return renameGroceryList(spaceId, listId, name);
+        },
+        async deleteGroceryList(_: unknown, {spaceId, listId}: SpaceId & {listId: string}, context: GraphQLContext) {
+            await requireSpaceMember(context, spaceId);
+            return deleteGroceryList(spaceId, listId);
+        },
+        async addGroceryItems(
+            _: unknown,
+            {spaceId, listId, items}: SpaceId & {listId: string; items: {name: string; note?: string | null; quantity?: string | null; unit?: string | null}[]},
+            context: GraphQLContext,
+        ) {
+            await requireSpaceMember(context, spaceId);
+            return addGroceryItems(spaceId, listId, items);
+        },
+        async modifyGroceryItem(
+            _: unknown,
+            args: SpaceId & {
+                listId: string;
+                itemId: string;
+                name: string;
+                note?: string | null;
+                quantity?: string | null;
+                unit?: string | null;
+                checked: boolean;
+            },
+            context: GraphQLContext,
+        ) {
+            await requireSpaceMember(context, args.spaceId);
+            return modifyGroceryItem(args.spaceId, args.listId, args.itemId, args);
+        },
+        async deleteGroceryItem(
+            _: unknown,
+            {spaceId, listId, itemId}: SpaceId & {listId: string; itemId: string},
+            context: GraphQLContext,
+        ) {
+            await requireSpaceMember(context, spaceId);
+            return deleteGroceryItem(spaceId, listId, itemId);
+        },
+        async clearCheckedGroceryItems(_: unknown, {spaceId, listId}: SpaceId & {listId: string}, context: GraphQLContext) {
+            await requireSpaceMember(context, spaceId);
+            return clearCheckedGroceryItems(spaceId, listId);
+        },
+        async reorderGroceryItems(
+            _: unknown,
+            {spaceId, listId, itemIds}: SpaceId & {listId: string; itemIds: string[]},
+            context: GraphQLContext,
+        ) {
+            await requireSpaceMember(context, spaceId);
+            return reorderGroceryItems(spaceId, listId, itemIds);
+        },
+    },
+};

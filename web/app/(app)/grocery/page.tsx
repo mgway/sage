@@ -1,0 +1,110 @@
+'use client';
+
+import {useMutation, useQuery} from '@apollo/client/react';
+import Link from 'next/link';
+import {useState} from 'react';
+import {Button} from '@/components/ui/button';
+import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog';
+import {Input} from '@/components/ui/input';
+import {Label} from '@/components/ui/label';
+import {CREATE_GROCERY_LIST_MUTATION, DELETE_GROCERY_LIST_MUTATION, GROCERY_LISTS_QUERY, RENAME_GROCERY_LIST_MUTATION} from '@/lib/graphqlDocuments';
+import {useSpace} from '@/lib/space';
+import type {GroceryListSummary} from '@/lib/types';
+
+export default function GroceryListsPage() {
+  const {selectedSpaceId} = useSpace();
+  const {data, loading, error} = useQuery<{groceryLists: GroceryListSummary[]}>(GROCERY_LISTS_QUERY, {
+    variables: {spaceId: selectedSpaceId ?? ''},
+    skip: !selectedSpaceId,
+  });
+  const refetch = selectedSpaceId ? [{query: GROCERY_LISTS_QUERY, variables: {spaceId: selectedSpaceId}}] : [];
+  const [createList] = useMutation(CREATE_GROCERY_LIST_MUTATION, {refetchQueries: refetch});
+  const [renameList] = useMutation(RENAME_GROCERY_LIST_MUTATION, {refetchQueries: refetch});
+  const [deleteList] = useMutation(DELETE_GROCERY_LIST_MUTATION, {refetchQueries: refetch});
+  const [name, setName] = useState('');
+  const [renameTarget, setRenameTarget] = useState<GroceryListSummary | null>(null);
+  const [renameValue, setRenameValue] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<GroceryListSummary | null>(null);
+  const lists = data?.groceryLists ?? [];
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">Grocery lists</h1>
+        <p className="text-sm text-slate-500">A space can keep more than one list. New spaces start with a list named Groceries.</p>
+      </div>
+      <form
+        className="flex flex-wrap items-end gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!selectedSpaceId || !name.trim()) {
+            return;
+          }
+          void createList({variables: {spaceId: selectedSpaceId, name: name.trim()}});
+          setName('');
+        }}
+      >
+        <div className="space-y-2">
+          <Label htmlFor="new-list">New list</Label>
+          <Input id="new-list" value={name} onChange={(event) => setName(event.target.value)} placeholder="Costco" />
+        </div>
+        <Button type="submit" disabled={!name.trim()}>Create</Button>
+      </form>
+      {error ? <p className="text-sm text-red-600">{error.message}</p> : null}
+      {loading ? <p className="text-sm text-slate-500">Loading lists...</p> : null}
+      <ul className="grid gap-3">
+        {lists.map((list) => (
+          <li key={list.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4">
+            <Link href={`/grocery/list?id=${encodeURIComponent(list.id)}`} className="font-medium hover:underline">{list.name}</Link>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => { setRenameTarget(list); setRenameValue(list.name); }}>Rename</Button>
+              <Button type="button" variant="destructive" size="sm" onClick={() => setDeleteTarget(list)}>Delete</Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <Dialog open={Boolean(renameTarget)} onOpenChange={(open) => { if (!open) setRenameTarget(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Rename list</DialogTitle></DialogHeader>
+          <Input value={renameValue} onChange={(event) => setRenameValue(event.target.value)} />
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setRenameTarget(null)}>Cancel</Button>
+            <Button
+              type="button"
+              onClick={() => {
+                if (!selectedSpaceId || !renameTarget || !renameValue.trim()) {
+                  return;
+                }
+                void renameList({variables: {spaceId: selectedSpaceId, listId: renameTarget.id, name: renameValue.trim()}});
+                setRenameTarget(null);
+              }}
+            >
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Delete {deleteTarget?.name}?</DialogTitle></DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                if (!selectedSpaceId || !deleteTarget) {
+                  return;
+                }
+                void deleteList({variables: {spaceId: selectedSpaceId, listId: deleteTarget.id}});
+                setDeleteTarget(null);
+              }}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

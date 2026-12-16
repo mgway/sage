@@ -1,0 +1,150 @@
+import {GetObjectCommand} from '@aws-sdk/client-s3';
+import {BedrockRuntimeClient, ConverseCommand} from '@aws-sdk/client-bedrock-runtime';
+import {ulid} from 'ulid';
+import sharp from 'sharp';
+import {Photos, Recipes} from './dynamoTable.js';
+import {nowIso} from './graphql/helpers.js';
+import {getS3Client, requireMediaUploadConfig} from './photoMedia.js';
+import {extractJsonObject, mapExtractedRecipe} from './recipeImportParse.js';
+
+const bedrock = new BedrockRuntimeClient({});
+const PROMPT = `Extract one recipe from these photos of a recipe card or article.
+Return only JSON with this shape:
+{
+  "title": string,
+  "servings": number | null,
+  "prepMinutes": number | null,
+  "cookMinutes": number | null,
+  "notes": string | null,
+  "source": string | null,
+  "tags": string[],
+  "ingredients": [{"quantity": string | null, "unit": string | null, "name": string, "note": string | null}],
+  "steps": string[]
+}
+Units must be one of TSP, TBSP, CUP, FL_OZ, ML, L, OZ, LB, G, KG, PINCH, DASH, CLOVE, CAN, BUNCH, SLICE, PIECE, PACKAGE, or null.
+quantity is one number as a string, such as "0.5" or "2". If the amount is a range, "to taste", or not a number, set quantity to null and keep the original wording in note.
+The ingredient name does not include the preparation. Put words such as "diced" in note.
+Use only what is visible in the photos.`;
+
+export async function runRecipeImport(spaceId: string, recipeId: string): Promise<void> {
+    const existing = await Recipes.get({spaceId, id: recipeId});
+    if (!existing || existing.deletedAt) {
+        return;
+    }
+    const timestamp = nowIso();
+    try {
+        await Recipes.update({spaceId, id: recipeId, importStatus: 'RUNNING', modifiedAt: timestamp});
+        const images = await loadJpegImages(spaceId, recipeId);
+        if (images.length === 0) {
+            throw new Error('No photos were uploaded for this recipe');
+        }
+        const modelId = process.env.BEDROCK_MODEL_ID?.trim();
+        if (!modelId) {
+            throw new Error('BEDROCK_MODEL_ID is not set');
+        }
+        const response = await bedrock.send(new ConverseCommand({
+            modelId,
+            messages: [{
+                role: 'user',
+                content: [
+                    {text: PROMPT},
+                    ...images.map((bytes) => ({
+                        image: {
+                            format: 'jpeg' as const,
+                            source: {bytes},
+                        },
+                    })),
+                ],
+            }],
+            inferenceConfig: {temperature: 0, maxTokens: 4096},
+        }));
+        const text = (response.output?.message?.content ?? [])
+            .map((block) => ('text' in block ? block.text : ''))
+            .filter(Boolean)
+            .join('\n');
+        const parsed = mapExtractedRecipe(extractJsonObject(text));
+        await Recipes.update({
+            spaceId,
+            id: recipeId,
+            title: parsed.title,
+            servings: parsed.servings,
+            prepMinutes: parsed.prepMinutes,
+            cookMinutes: parsed.cookMinutes,
+            notes: parsed.notes,
+            source: parsed.source,
+            tags: parsed.tags,
+            ingredients: parsed.ingredients.map((ingredient, position) => ({
+                id: ulid(),
+                quantity: ingredient.quantity,
+                unit: ingredient.unit,
+                name: ingredient.name,
+                note: ingredient.note,
+                position,
+            })),
+            steps: parsed.steps.map((step, position) => ({
+                id: ulid(),
+                text: step,
+                position,
+            })),
+            draft: true,
+            importStatus: 'SUCCEEDED',
+            importError: null,
+            modifiedAt: nowIso(),
+        } as never, {partial: false});
+    } catch (error) {
+        const message = error instanceof Error ? error.message : 'Could not read the recipe';
+        console.error('runRecipeImport failed', {spaceId, recipeId, message});
+        await Recipes.update({
+            spaceId,
+            id: recipeId,
+            importStatus: 'FAILED',
+            importError: message.slice(0, 500),
+            modifiedAt: nowIso(),
+        });
+    }
+}
+
+async function loadJpegImages(spaceId: string, recipeId: string): Promise<Uint8Array[]> {
+    const config = requireMediaUploadConfig();
+    const photos = (await Photos.find({spaceId, recipeId}))
+        .filter((photo) => !photo.deletedAt && photo.url)
+        .sort((left, right) => (left.position ?? 0) - (right.position ?? 0));
+    const images: Uint8Array[] = [];
+    for (const photo of photos) {
+        const key = objectKeyFromUrl(photo.url as string);
+        const object = await getS3Client().send(new GetObjectCommand({Bucket: config.bucket, Key: key}));
+        if (!object.Body) {
+            continue;
+        }
+        const bytes = await object.Body.transformToByteArray();
+        images.push(await toBedrockJpeg(bytes));
+    }
+    return images;
+}
+
+async function toBedrockJpeg(bytes: Uint8Array): Promise<Uint8Array> {
+    const source = Buffer.from(bytes);
+    let jpeg = await sharp(source)
+        .rotate()
+        .resize(2000, 2000, {fit: 'inside', withoutEnlargement: true})
+        .jpeg({quality: 85})
+        .toBuffer();
+    if (jpeg.length > 4_500_000) {
+        jpeg = await sharp(jpeg)
+            .resize(1600, 1600, {fit: 'inside', withoutEnlargement: true})
+            .jpeg({quality: 60})
+            .toBuffer();
+    }
+    if (jpeg.length > 4_500_000) {
+        throw new Error('A photo is too large to read');
+    }
+    return new Uint8Array(jpeg);
+}
+
+function objectKeyFromUrl(url: string): string {
+    const path = new URL(url).pathname.replace(/^\/+/, '');
+    if (!path) {
+        throw new Error('Photo URL is missing an object key');
+    }
+    return decodeURIComponent(path);
+}

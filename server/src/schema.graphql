@@ -1,0 +1,224 @@
+scalar DateTimeISO
+scalar Decimal
+
+enum SpaceRole {
+    OWNER
+    MEMBER
+}
+
+enum Unit {
+    TSP
+    TBSP
+    CUP
+    FL_OZ
+    ML
+    L
+    OZ
+    LB
+    G
+    KG
+    PINCH
+    DASH
+    CLOVE
+    CAN
+    BUNCH
+    SLICE
+    PIECE
+    PACKAGE
+}
+
+enum RecipeImportStatus {
+    PENDING
+    RUNNING
+    SUCCEEDED
+    FAILED
+}
+
+type User {
+    id: ID!
+    login: String
+    displayName: String
+    email: String
+    memberOf: [SpaceUser!]
+}
+
+type SpaceUser {
+    space: Space!
+    user: User!
+    role: SpaceRole!
+}
+
+type SpacePendingInvite {
+    email: String!
+    role: SpaceRole!
+    createdAt: DateTimeISO
+    invitedByUserId: ID
+}
+
+type Space {
+    id: ID!
+    name: String
+    members: [SpaceUser!]
+    pendingInvites: [SpacePendingInvite!]
+}
+
+type SpaceInviteResult {
+    pending: Boolean!
+    email: String!
+}
+
+type RecipeIngredient {
+    id: ID!
+    quantity: Decimal
+    unit: Unit
+    name: String!
+    note: String
+    position: Int!
+}
+
+type RecipeStep {
+    id: ID!
+    text: String!
+    position: Int!
+}
+
+type RecipePhoto {
+    id: ID!
+    url: String!
+    thumbnailUrl: String
+    position: Int!
+}
+
+type Recipe {
+    id: ID!
+    title: String!
+    servings: Int
+    prepMinutes: Int
+    cookMinutes: Int
+    notes: String
+    source: String
+    tags: [String!]!
+    ingredients: [RecipeIngredient!]!
+    steps: [RecipeStep!]!
+    photos: [RecipePhoto!]!
+    coverPhotoUrl: String
+    coverThumbnailUrl: String
+    draft: Boolean!
+    importStatus: RecipeImportStatus
+    importError: String
+    createdAt: DateTimeISO
+    modifiedAt: DateTimeISO
+}
+
+type GroceryItem {
+    id: ID!
+    name: String!
+    note: String
+    quantity: Decimal
+    unit: Unit
+    checked: Boolean!
+    position: Int!
+}
+
+type GroceryList {
+    id: ID!
+    name: String!
+    items: [GroceryItem!]!
+    createdAt: DateTimeISO
+}
+
+type RecipeImportUpload {
+    photoId: ID!
+    uploadUrl: String!
+    contentType: String!
+}
+
+type PrepareRecipeImportResult {
+    recipe: Recipe!
+    uploads: [RecipeImportUpload!]!
+}
+
+input RecipeIngredientInput {
+    id: ID
+    quantity: Decimal
+    unit: Unit
+    name: String!
+    note: String
+}
+
+input RecipeStepInput {
+    id: ID
+    text: String!
+}
+
+input RecipeInput {
+    title: String!
+    servings: Int
+    prepMinutes: Int
+    cookMinutes: Int
+    notes: String
+    source: String
+    tags: [String!]
+    ingredients: [RecipeIngredientInput!]
+    steps: [RecipeStepInput!]
+    draft: Boolean
+}
+
+input RecipeImportFileInput {
+    contentType: String!
+}
+
+input GroceryItemInput {
+    name: String!
+    note: String
+    quantity: Decimal
+    unit: Unit
+}
+
+type Query {
+    currentUser: User
+    space(spaceId: ID!): Space
+    recipes(spaceId: ID!): [Recipe!]!
+    recipe(spaceId: ID!, id: ID!): Recipe
+    groceryLists(spaceId: ID!): [GroceryList!]!
+    groceryList(spaceId: ID!, id: ID!): GroceryList
+}
+
+type Mutation {
+    createSpace(name: String!): Space!
+    modifySpace(spaceId: ID!, name: String!): Space!
+    deleteSpace(spaceId: ID!): Boolean!
+    inviteSpaceMember(spaceId: ID!, email: String!): SpaceInviteResult!
+    revokeSpaceInvite(spaceId: ID!, email: String!): Boolean!
+    removeSpaceMember(spaceId: ID!, userId: ID!): Boolean!
+
+    createRecipe(spaceId: ID!, input: RecipeInput!): Recipe!
+    modifyRecipe(spaceId: ID!, id: ID!, input: RecipeInput!): Recipe!
+    deleteRecipe(spaceId: ID!, id: ID!): Boolean!
+
+    prepareRecipeImport(spaceId: ID!, files: [RecipeImportFileInput!]!): PrepareRecipeImportResult!
+    startRecipeImport(spaceId: ID!, recipeId: ID!): Recipe!
+
+    requestRecipePhotoUpload(spaceId: ID!, recipeId: ID!, contentType: String!): RecipeImportUpload!
+    confirmRecipePhotoUpload(spaceId: ID!, recipeId: ID!, photoId: ID!, contentType: String!): RecipePhoto!
+    removeRecipePhoto(spaceId: ID!, recipeId: ID!, photoId: ID!): Boolean!
+    reorderRecipePhotos(spaceId: ID!, recipeId: ID!, photoIds: [ID!]!): Recipe!
+
+    createGroceryList(spaceId: ID!, name: String!): GroceryList!
+    renameGroceryList(spaceId: ID!, listId: ID!, name: String!): GroceryList!
+    deleteGroceryList(spaceId: ID!, listId: ID!): Boolean!
+    addGroceryItems(spaceId: ID!, listId: ID!, items: [GroceryItemInput!]!): GroceryList!
+    modifyGroceryItem(
+        spaceId: ID!
+        listId: ID!
+        itemId: ID!
+        name: String!
+        note: String
+        quantity: Decimal
+        unit: Unit
+        checked: Boolean!
+    ): GroceryItem!
+    deleteGroceryItem(spaceId: ID!, listId: ID!, itemId: ID!): Boolean!
+    clearCheckedGroceryItems(spaceId: ID!, listId: ID!): GroceryList!
+    reorderGroceryItems(spaceId: ID!, listId: ID!, itemIds: [ID!]!): GroceryList!
+}

@@ -1,0 +1,78 @@
+---
+description: High-level architecture of the Next.js web app (boot order, auth, space context, static export)
+globs: web/**/*
+alwaysApply: false
+---
+
+# Sage web architecture
+
+Client-rendered SPA built with **Next.js 15 App Router** and `output: 'export'`. The production bundle in `web/out/` is served from S3 and CloudFront (`infra/lib/sage-prod-frontend-stack.ts`).
+
+## Tech stack
+
+- React 19 + Next.js 15 App Router, `output: 'export'` (see `web/next.config.mjs`).
+- Tailwind v4 + shadcn/ui primitives in `web/components/ui/`.
+- Apollo Client v4 (`@apollo/client`) — import the React entry: `@apollo/client/react`.
+- AWS Amplify v6 (`aws-amplify`) for Cognito Hosted UI auth.
+- react-hook-form + zod for forms; TanStack Table for lists; lucide-react for icons.
+- `@dnd-kit` for grocery-list reordering.
+
+## Directory map
+
+```
+web/app/
+  layout.tsx              root layout, mounts <Providers>
+  providers.tsx           configureAmplify() + ApolloProvider + SpaceProvider
+  login/, callback/       Hosted UI flow
+  (app)/layout.tsx        auth-gated: <RequireAuth><AppShell>{children}
+  (app)/{recipes,grocery,space}/
+web/components/
+  RequireAuth.tsx         session check + currentUser query
+  AppShell.tsx            sidebar + mobile drawer + sign-out
+  SpaceSwitcher.tsx       space picker + SpaceRequired empty state
+  DataTable.tsx           shared TanStack table wrapper
+  forms/                  RecipeForm
+  ui/                     shadcn primitives
+web/lib/
+  env.ts                  typed NEXT_PUBLIC_* loader + missingRequiredPublicEnv()
+  amplify.ts              Amplify.configure + 'aws-amplify/auth/enable-oauth-listener'
+  apollo.ts               Apollo client with auth link (5s timeout on fetchAuthSession)
+  space.tsx               SpaceContext (localStorage-backed)
+  graphqlDocuments.ts     runtime gql template strings (single source of truth)
+  types.ts                hand-written entity + form-value types
+web/graphql/              .graphql files for `npm run codegen`
+```
+
+## Boot order (do not reorder)
+
+1. `web/lib/amplify.ts` runs `configureAmplify()` on client load and imports `aws-amplify/auth/enable-oauth-listener` — required so Amplify v6 auto-exchanges the OAuth code on `/callback`. Removing the side-effect import silently breaks login.
+2. `web/app/providers.tsx` mounts `ApolloProvider` then `SpaceProvider`.
+3. `web/app/(app)/layout.tsx` wraps the route group with `<RequireAuth><AppShell>`. Anything under `(app)/` requires both an auth session **and** a selected space.
+
+## Auth flow
+
+1. `/login` → `signInWithRedirect()` → Cognito Hosted UI.
+2. Cognito redirects to `/callback`, where `enable-oauth-listener` exchanges the code. `callback/page.tsx` waits for the `Hub` `signedIn` event or `getCurrentUser()` to resolve before navigating home — never add an unconditional timeout fallback.
+3. `RequireAuth` calls `getCurrentUser()` (with an 8s timeout) before firing the `CURRENT_USER_QUERY`. Memberships from the query feed `SpaceContext.setMemberships`.
+4. The Apollo `authLink` adds `Authorization: Bearer <idToken>` via `fetchAuthSession()`, wrapped in a 5s timeout so a stuck session never blocks GraphQL.
+
+## Space context
+
+- `useSpace()` exposes `selectedSpaceId`, `memberships`, `selectSpace`, `clearSpace`.
+- Switching spaces updates `selectedSpaceId` only; space-scoped queries use `variables.spaceId` and `InMemoryCache` `keyArgs` (see `web/lib/apollo.ts`) so cache entries do not collide across spaces. Avoid `resetStore()` on switch — it aborts in-flight fetches and can trigger uncaught `AbortError` from `useQuery` cleanups.
+- Every space-scoped Apollo query must `skip: !selectedSpaceId` and pass `variables: {spaceId: selectedSpaceId}`.
+
+## Static export caveats
+
+- All pages are `'use client'` — there is no server runtime. The root `app/layout.tsx` is the exception: it only exports metadata and renders `Providers`.
+- Any component using `useSearchParams()` **must** be wrapped in `<Suspense>` or the static build fails. See `web/app/login/page.tsx` and the `*/edit/page.tsx` files for the pattern.
+- Routes that take an id use a `?id=…` query param, not `[id]` dynamic segments, so they remain pre-renderable.
+
+## Env vars
+
+- All public vars are `NEXT_PUBLIC_*` and read in `web/lib/env.ts` via **direct property access** (`process.env.NEXT_PUBLIC_FOO`) so Next inlines them at build time. Do not refactor to dynamic indexing.
+- Required: `NEXT_PUBLIC_GRAPHQL_URL`, `NEXT_PUBLIC_USER_POOL_ID`, `NEXT_PUBLIC_USER_POOL_CLIENT_ID`, `NEXT_PUBLIC_USER_POOL_DOMAIN`. Validation lives in `missingRequiredPublicEnv()`.
+
+## Verification
+
+After changes, run `npm run build` in `web/` — it type-checks (`tsc`) and exercises the static export, which is the easiest way to catch regressions (missing Suspense boundaries, broken codegen, etc.).

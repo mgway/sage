@@ -1,0 +1,74 @@
+---
+description: react-hook-form + zod + shadcn conventions for entity forms
+globs: web/components/forms/**/*.tsx
+alwaysApply: false
+---
+
+# Entity forms
+
+Entity forms follow the same pattern. When adding a new form, mirror `RecipeForm`.
+
+## Skeleton
+
+```tsx
+'use client';
+
+import {zodResolver} from '@hookform/resolvers/zod';
+import {useForm} from 'react-hook-form';
+import {z} from 'zod';
+
+const schema = z.object({
+  name: z.string().min(1, 'Name is required'),
+  description: z.string().optional(),
+});
+
+type FormValues = z.infer<typeof schema>;
+
+export function FooForm({initialValue, onSubmit}: Props) {
+  const form = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      name: initialValue?.name ?? '',
+      description: initialValue?.description ?? '',
+    },
+  });
+
+  async function handleSubmit(values: FormValues) {
+    await onSubmit({
+      name: values.name,
+      description: values.description?.trim() || undefined,
+    });
+  }
+
+  return <form onSubmit={form.handleSubmit(handleSubmit)}>...</form>;
+}
+```
+
+## Numeric inputs need preprocessing
+
+`<input type="number">` returns a `string`. Use `z.preprocess` and the three-arg `useForm` generic so empty inputs collapse to `undefined` instead of `NaN`:
+
+```ts
+servings: z.preprocess(
+  (v) => (v === '' || v === null || v === undefined ? undefined : Number(v)),
+  z.number().int().positive().optional(),
+),
+
+type FormInput = z.input<typeof schema>;
+type FormOutput = z.output<typeof schema>;
+const form = useForm<FormInput, unknown, FormOutput>({...});
+```
+
+## Optional strings: trim and collapse
+
+For optional text fields, trim and convert empty strings to `undefined` before calling `onSubmit`. On the **edit** page wrapper, send `null` for any field the user cleared so the backend clears it (see `web-graphql` rule for `undefined` vs `null` semantics). On the **new** page wrapper, send `undefined` for omitted fields.
+
+Quantity and unit on a grocery line or ingredient may both be omitted. A grocery note is optional and is not a merge key.
+
+## Multiple submit buttons (e.g. "Save draft")
+
+react-hook-form's `handleSubmit` takes a single handler. Track which button fired via a ref, set in each button's `onClick`, then branch in the handler.
+
+## UI primitives
+
+Only use the shadcn primitives in `web/components/ui/` (`Input`, `Label`, `Select`, `Textarea`, `Button`, `Dialog`, `Card`, `Table`). Don't pull in raw `@radix-ui/*` components directly — wrap them in `web/components/ui/` first to keep styling consistent. Radix `Select` does not accept an empty string value; use a sentinel such as `__none__` for "no unit".

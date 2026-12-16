@@ -1,0 +1,20 @@
+{
+  "name": "sage-infra",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "cdk": "cdk",
+    "synth": "node ./scripts/ensure-sharp-layer-zip.mjs && cdk synth",
+    "deploy": "node ./scripts/ensure-sharp-layer-zip.mjs && cdk deploy"
+  },
+  "devDependencies": {
+    "@types/node": "^25.6.0",
+    "aws-cdk": "^2.1020.0",
+    "aws-cdk-lib": "^2.190.0",
+    "constructs": "^10.4.2",
+    "esbuild": "^0.21.5",
+    "ts-node": "^10.9.2",
+    "typescript": "~5.7.3"
+  }
+}

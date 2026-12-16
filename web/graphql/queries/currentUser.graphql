@@ -1,0 +1,11 @@
+query CurrentUser {
+  currentUser {
+    id
+    displayName
+    email
+    memberOf {
+      role
+      space { id name }
+    }
+  }
+}

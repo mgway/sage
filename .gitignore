@@ -1,0 +1,15 @@
+server/dist/
+server/node_modules/
+infra/node_modules/
+infra/cdk.out/
+infra/dist/
+infra/lambda/layers/*.zip
+web/node_modules/
+web/.next/
+web/out/
+web/graphql/generated/
+web/.env.local
+server/.env.local
+
+*.tsbuildinfo
+.DS_Store

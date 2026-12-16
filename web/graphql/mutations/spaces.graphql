@@ -1,0 +1,26 @@
+mutation CreateSpace($name: String!) {
+  createSpace(name: $name) { id name }
+}
+
+mutation ModifySpace($spaceId: ID!, $name: String!) {
+  modifySpace(spaceId: $spaceId, name: $name) { id name }
+}
+
+mutation DeleteSpace($spaceId: ID!) {
+  deleteSpace(spaceId: $spaceId)
+}
+
+mutation InviteSpaceMember($spaceId: ID!, $email: String!) {
+  inviteSpaceMember(spaceId: $spaceId, email: $email) {
+    pending
+    email
+  }
+}
+
+mutation RevokeSpaceInvite($spaceId: ID!, $email: String!) {
+  revokeSpaceInvite(spaceId: $spaceId, email: $email)
+}
+
+mutation RemoveSpaceMember($spaceId: ID!, $userId: ID!) {
+  removeSpaceMember(spaceId: $spaceId, userId: $userId)
+}

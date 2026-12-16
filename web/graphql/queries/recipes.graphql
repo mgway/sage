@@ -1,0 +1,14 @@
+query Recipes($spaceId: ID!) {
+  recipes(spaceId: $spaceId) {
+    id
+    title
+    servings
+    prepMinutes
+    cookMinutes
+    tags
+    draft
+    importStatus
+    coverPhotoUrl
+    coverThumbnailUrl
+  }
+}

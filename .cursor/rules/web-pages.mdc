@@ -1,0 +1,86 @@
+---
+description: Conventions for App Router pages under web/app (lists, editors, grocery checklists)
+globs: web/app/**/*.tsx
+alwaysApply: false
+---
+
+# Page conventions
+
+The app is a static-exported SPA. Every page is a Client Component and reads data through Apollo from the browser.
+
+## Always a client component
+
+Add `'use client'` at the top of every page (and any helper component a page uses). There is no server runtime — server-only APIs (`headers()`, `cookies()`, server actions) do not exist here.
+
+## Wrap useSearchParams in Suspense
+
+Next 15 + static export requires components that call `useSearchParams()` to be inside a `<Suspense>` boundary, or the build fails. The pattern used in `web/app/login/page.tsx` and the `*/edit/page.tsx` files:
+
+```tsx
+export default function EditPage() {
+  return (
+    <Suspense fallback={<p>Loading...</p>}>
+      <EditPageContent />
+    </Suspense>
+  );
+}
+
+function EditPageContent() {
+  const params = useSearchParams();
+  // ...
+}
+```
+
+Use `?id=…` query params instead of `[id]` dynamic routes for entity detail/edit pages so the routes stay statically pre-renderable.
+
+## Space gating for queries
+
+`useSpace()` provides `selectedSpaceId`. Every entity query must be skipped until a space is selected:
+
+```tsx
+const {selectedSpaceId} = useSpace();
+const {data, loading, error} = useQuery<RecipesData>(RECIPES_QUERY, {
+  variables: {spaceId: selectedSpaceId},
+  skip: !selectedSpaceId,
+});
+```
+
+`RequireAuth` already gates the entire `(app)/` route group, but individual queries still need `skip` to avoid firing with a `null` space during the brief render between membership load and space selection.
+
+## Mutations refetch their list
+
+Always pair a list-affecting mutation with a `refetchQueries` entry for the matching list query and the **current** space:
+
+```tsx
+const [deleteRecipe] = useMutation(DELETE_RECIPE_MUTATION, {
+  refetchQueries: selectedSpaceId
+    ? [{query: RECIPES_QUERY, variables: {spaceId: selectedSpaceId}}]
+    : [],
+});
+```
+
+Do not optimistically update the cache for soft-deletes — the refetch is the source of truth. Grocery drag-and-drop may update local row order immediately, then refetch so the server order wins.
+
+## List page shape
+
+Use the shared `DataTable` (`web/components/DataTable.tsx`) plus TanStack `ColumnDef`s memoized with `useMemo` for tabular entity lists. Soft-delete confirmation goes through a shadcn `Dialog` controlled by a `deleteTarget` state variable.
+
+Two screens are deliberate exceptions:
+
+- The recipe list (`web/app/(app)/recipes/page.tsx`) has a card grid and a table, with the choice remembered in `localStorage` (`sage.recipeListView`). Search and tag filter sit above both views. Pass the already-filtered rows into `DataTable` with `showSearch={false}`.
+- A grocery list (`web/app/(app)/grocery/list/page.tsx`) is a checklist with drag-and-drop, not a `DataTable`.
+
+## Edit page shape
+
+- Read `id` from `useSearchParams()` inside the Suspense-wrapped content component.
+- Run the single-record query with `skip: !selectedSpaceId || !id`.
+- Reuse the same form component used by the create page, passing `initialValue` and a `handleSubmit` that calls the modify mutation.
+- For optional fields, explicitly send `null` from the edit page when the user cleared the field, and `undefined` when they didn't touch it — this matches the backend's "clear vs ignore" semantics.
+
+## Navigation
+
+Use `next/link` for in-app links and `useRouter().push()` for programmatic navigation. The mobile drawer in `AppShell` closes itself when a `Link` inside it is clicked — preserve that behavior if you add new mobile nav items.
+
+## Build check
+
+Run `npm run build` from `web/` after page changes. It performs the static export and surfaces the most common regressions: missing `<Suspense>` around `useSearchParams`, a forgotten `'use client'`, or a type error in a query selection set.

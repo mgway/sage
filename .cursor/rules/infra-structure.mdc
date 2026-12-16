@@ -1,0 +1,54 @@
+---
+description: CDK app layout, stacks, domains, and how production is deployed
+globs: infra/**/*.{ts,mjs},scripts/deploy-*.sh
+alwaysApply: false
+---
+
+# CDK project structure
+
+`infra/` is its own CDK v2 app (`aws-cdk-lib` + `constructs`). It is not part of `server/` or `web/`. Synthesize and deploy from `infra/`.
+
+## Layout
+
+```
+infra/bin/sage.ts               App entry. Instantiates both stacks.
+infra/lib/sage-stack.ts         sage-prod — API, data, auth, media, import
+infra/lib/sage-prod-frontend-stack.ts
+                                sage-prod-frontend — static web
+infra/scripts/ensure-sharp-layer-zip.mjs
+                                Downloads sharp-x64.zip before synth/deploy
+infra/cdk.json                  app = ts-node bin/sage.ts
+scripts/deploy-backend.sh       cdk deploy sage-prod
+scripts/deploy-static-prod.sh   Build web from CFN outputs, then deploy both stacks
+```
+
+One stack class per file under `infra/lib/`. New stacks are constructed in `bin/sage.ts` with `env` from `CDK_DEFAULT_ACCOUNT` / `CDK_DEFAULT_REGION`.
+
+## What each stack owns
+
+`sage-prod` (`SageStack`) is the backend. It imports the existing hosted zone (id + name passed as props; the stack does not create the zone) and builds:
+
+- DynamoDB `AppTable` (pk/sk plus `gs1`–`gs5`)
+- Cognito user pool, hosted UI custom domain, web client
+- HTTP API `/{proxy+}` → GraphQL Lambda, custom domain `api.sage.<zone>`
+- Private media bucket, CloudFront (`media.sage.<zone>`), thumbnail Lambda
+- Recipe import Lambda (Bedrock) and the post-confirmation Lambda
+
+`sage-prod-frontend` serves `web/out` from a private S3 bucket through CloudFront at `sage.<zone>`. It does not create the API or Cognito.
+
+The hosted zone constants live in `bin/sage.ts`. `WEB_APP_DOMAIN` in the frontend stack must stay the same hostname the backend uses for callbacks (`sage.<hostedZoneName>`).
+
+## Deploy order
+
+Production web is static.
+
+1. `sage-prod` must exist so its outputs can fill `NEXT_PUBLIC_*`.
+2. `scripts/deploy-static-prod.sh` reads those outputs, builds `web/out`, then runs `cdk deploy sage-prod sage-prod-frontend`.
+
+`npm run synth` and `npm run deploy` in `infra/` run `ensure-sharp-layer-zip.mjs` first. A frontend deploy with an empty or stale `web/out` publishes that tree.
+
+`-c webOrigins=…`, `webCallbackUrls`, and `webLogoutUrls` append CORS and Cognito URLs. `-c sharpLayerArn=…` reuses an existing Sharp layer. `-c createAuthParent=true` creates the shared `auth.<zone>` placeholder A record. Leave that off when the record already exists. `-c bedrockModelId=…` overrides the import model id.
+
+## Outputs are a contract
+
+`deploy-static-prod.sh` selects these `CfnOutput` keys by name: `HttpApiUrl`, `UserPoolId`, `UserPoolWebClientId`, `UserPoolDomainBaseUrl`, `ResourceServerIdentifier`. Renaming an output requires updating that script in the same change. GraphQL URL is `${HttpApiUrl}/graphql`.

@@ -1,0 +1,192 @@
+'use client';
+
+import {useMutation, useQuery} from '@apollo/client/react';
+import type {ColumnDef} from '@tanstack/react-table';
+import {LayoutGrid, Table2} from 'lucide-react';
+import Link from 'next/link';
+import {useRouter} from 'next/navigation';
+import {useEffect, useMemo, useState} from 'react';
+import {DataTable} from '@/components/DataTable';
+import {Button} from '@/components/ui/button';
+import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog';
+import {Input} from '@/components/ui/input';
+import {DELETE_RECIPE_MUTATION, RECIPES_QUERY} from '@/lib/graphqlDocuments';
+import {useSpace} from '@/lib/space';
+import type {RecipeSummary} from '@/lib/types';
+
+const VIEW_KEY = 'sage.recipeListView';
+
+export default function RecipesPage() {
+  const router = useRouter();
+  const {selectedSpaceId} = useSpace();
+  const {data, loading, error} = useQuery<{recipes: RecipeSummary[]}>(RECIPES_QUERY, {
+    variables: {spaceId: selectedSpaceId ?? ''},
+    skip: !selectedSpaceId,
+  });
+  const [deleteRecipe] = useMutation(DELETE_RECIPE_MUTATION, {
+    refetchQueries: selectedSpaceId ? [{query: RECIPES_QUERY, variables: {spaceId: selectedSpaceId}}] : [],
+  });
+  const [view, setView] = useState<'cards' | 'table'>('cards');
+  const [search, setSearch] = useState('');
+  const [tag, setTag] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<RecipeSummary | null>(null);
+
+  useEffect(() => {
+    const stored = localStorage.getItem(VIEW_KEY);
+    if (stored === 'cards' || stored === 'table') {
+      setView(stored);
+    }
+  }, []);
+
+  const recipes = data?.recipes ?? [];
+  const tags = useMemo(() => {
+    const found = new Set<string>();
+    for (const recipe of recipes) {
+      for (const recipeTag of recipe.tags) {
+        found.add(recipeTag);
+      }
+    }
+    return [...found].sort((left, right) => left.localeCompare(right));
+  }, [recipes]);
+  const filtered = recipes.filter((recipe) => {
+    const matchesSearch = recipe.title.toLowerCase().includes(search.trim().toLowerCase());
+    const matchesTag = !tag || recipe.tags.some((recipeTag) => recipeTag.toLowerCase() === tag.toLowerCase());
+    return matchesSearch && matchesTag;
+  });
+
+  const columns = useMemo<ColumnDef<RecipeSummary>[]>(() => [
+    {
+      accessorKey: 'title',
+      header: 'Title',
+      cell: ({row}) => (
+        <span className="inline-flex items-center gap-2">
+          {row.original.title}
+          {row.original.draft ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Draft</span> : null}
+        </span>
+      ),
+    },
+    {header: 'Tags', accessorFn: (row) => row.tags.join(', ') || '—'},
+    {header: 'Prep', accessorFn: (row) => (row.prepMinutes ? `${row.prepMinutes} min` : '—')},
+    {header: 'Cook', accessorFn: (row) => (row.cookMinutes ? `${row.cookMinutes} min` : '—')},
+    {header: 'Servings', accessorFn: (row) => row.servings ?? '—'},
+    {
+      id: 'actions',
+      header: '',
+      cell: ({row}) => (
+        <div className="flex justify-end gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/recipes/edit?id=${encodeURIComponent(row.original.id)}`}>Edit</Link>
+          </Button>
+          <Button variant="destructive" size="sm" onClick={() => setDeleteTarget(row.original)}>Delete</Button>
+        </div>
+      ),
+    },
+  ], []);
+
+  function chooseView(next: 'cards' | 'table') {
+    setView(next);
+    localStorage.setItem(VIEW_KEY, next);
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Recipes</h1>
+          <p className="text-sm text-slate-500">Cards or a table. Drafts stay visible until you save or discard them.</p>
+        </div>
+        <div className="flex gap-2">
+          <Button asChild variant="outline">
+            <Link href="/recipes/import">Import photo</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/recipes/new">New recipe</Link>
+          </Button>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by title" className="max-w-sm" />
+        <select
+          className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm"
+          value={tag}
+          onChange={(event) => setTag(event.target.value)}
+          aria-label="Filter by tag"
+        >
+          <option value="">All tags</option>
+          {tags.map((recipeTag) => (
+            <option key={recipeTag} value={recipeTag}>{recipeTag}</option>
+          ))}
+        </select>
+        <div className="ml-auto flex gap-1">
+          <Button type="button" variant={view === 'cards' ? 'default' : 'outline'} size="sm" onClick={() => chooseView('cards')} aria-label="Card view">
+            <LayoutGrid className="h-4 w-4" />
+          </Button>
+          <Button type="button" variant={view === 'table' ? 'default' : 'outline'} size="sm" onClick={() => chooseView('table')} aria-label="Table view">
+            <Table2 className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+      {error ? <p className="text-sm text-red-600">{error.message}</p> : null}
+      {view === 'cards' ? (
+        filtered.length === 0 ? (
+          <p className="text-sm text-slate-500">{loading ? 'Loading recipes...' : 'No recipes yet.'}</p>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {filtered.map((recipe) => (
+              <Link key={recipe.id} href={`/recipes/edit?id=${encodeURIComponent(recipe.id)}`} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                {recipe.coverPhotoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={recipe.coverThumbnailUrl || recipe.coverPhotoUrl} alt="" className="aspect-video w-full object-cover" />
+                ) : (
+                  <div className="flex aspect-video items-center justify-center bg-slate-100 text-sm text-slate-400">No photo</div>
+                )}
+                <div className="space-y-2 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <h2 className="font-medium">{recipe.title}</h2>
+                    {recipe.draft ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Draft</span> : null}
+                  </div>
+                  <p className="text-sm text-slate-500">{recipe.tags.join(', ') || 'No tags'}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )
+      ) : (
+        <DataTable
+          columns={columns}
+          data={filtered}
+          showSearch={false}
+          isLoading={loading}
+          emptyMessage="No recipes yet."
+          onRowClick={(recipe) => router.push(`/recipes/edit?id=${encodeURIComponent(recipe.id)}`)}
+        />
+      )}
+      <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete recipe</DialogTitle>
+            <DialogDescription>
+              {deleteTarget ? `Delete “${deleteTarget.title}”? Grocery lists that already include its ingredients stay as they are.` : ''}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                if (!selectedSpaceId || !deleteTarget) {
+                  return;
+                }
+                void deleteRecipe({variables: {spaceId: selectedSpaceId, id: deleteTarget.id}});
+                setDeleteTarget(null);
+              }}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

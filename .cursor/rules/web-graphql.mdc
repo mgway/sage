@@ -1,0 +1,60 @@
+---
+description: Adding or modifying GraphQL queries/mutations end-to-end (web ↔ server)
+globs: web/lib/graphqlDocuments.ts,web/graphql/**/*.graphql,server/src/schema.graphql,server/src/graphql/**/*.ts,web/lib/apollo.ts
+alwaysApply: false
+---
+
+# GraphQL changes
+
+A schema change is **never** done in one place. The pipeline is:
+
+```
+server/src/schema.graphql              GraphQL schema (SDL)
+server/src/graphql/queries.ts          query resolvers (apply soft-delete filter)
+server/src/graphql/mutations.ts        mutation resolvers (auth, then services)
+server/src/graphql/fieldResolvers.ts   nested-field resolvers (filter soft-deleted)
+        │
+        ▼
+web/lib/graphqlDocuments.ts            ← runtime gql templates used by Apollo
+web/graphql/**/*.graphql               ← codegen documents (npm run codegen)
+web/lib/types.ts                       ← hand-written entity/form types
+        │
+        ▼
+web/app/(app)/**/*.tsx                 useQuery / useMutation call sites
+```
+
+## Dual-source documents (important)
+
+The app reads documents from **`web/lib/graphqlDocuments.ts`** at runtime — those `gql` template strings are the source of truth for what hits the network. The matching `.graphql` files under `web/graphql/` exist for `npm run codegen` (typed output to `web/graphql/generated/`). When you add or change a query/mutation, update **both**, or codegen and runtime drift apart.
+
+## Apollo cache + refetch rules
+
+- `web/lib/apollo.ts` declares `keyArgs: ['spaceId']` for space-scoped list and get fields. Any new space-scoped query that you intend to cache must do the same. Include extra arguments (`id`, and so on) when the same field is fetched for different records.
+- After every mutation, refetch the matching list query for the **current** space.
+
+## Space scoping
+
+Every entity-level query takes `spaceId: ID!` as the first argument. In components, gate the query with `skip: !selectedSpaceId` and pass `variables: {spaceId: selectedSpaceId}`. Resolvers call `requireSpaceMember` or `requireSpaceOwner`.
+
+## Soft deletes
+
+- Backend models carry a `deletedAt` timestamp. List and get resolvers filter `deletedAt` server-side. `fieldResolvers.ts` filters nested children the same way.
+- "Delete" mutations set `deletedAt` (+ bump `modifiedAt`); they do not hard-delete. Treat any user-facing "delete" as a soft delete.
+- When adding a list/getter for a new entity, filter `deletedAt` server-side, **never** in the client.
+
+## Input normalization (clears vs no-ops)
+
+The frontend distinguishes "field omitted" from "field explicitly cleared":
+
+- `undefined` in a mutation input ⇒ leave the existing value alone.
+- `null` ⇒ clear the field.
+
+Recipe and grocery updates follow that pair. Grocery merge ignores the note when matching names and does not overwrite a note already on the list.
+
+## Workflow checklist
+
+1. Edit `server/src/schema.graphql`.
+2. Implement resolvers in `server/src/graphql/{queries,mutations,fieldResolvers}.ts` (apply soft-delete semantics and the space role check).
+3. Mirror the document in **both** `web/lib/graphqlDocuments.ts` and `web/graphql/**/*.graphql`.
+4. Update `web/lib/types.ts` if the response shape changed.
+5. Run `npm run codegen` then `npm run build` from `web/`.

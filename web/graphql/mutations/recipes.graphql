@@ -1,0 +1,67 @@
+mutation CreateRecipe($spaceId: ID!, $input: RecipeInput!) {
+  createRecipe(spaceId: $spaceId, input: $input) { id }
+}
+
+mutation ModifyRecipe($spaceId: ID!, $id: ID!, $input: RecipeInput!) {
+  modifyRecipe(spaceId: $spaceId, id: $id, input: $input) {
+    id
+    title
+    servings
+    prepMinutes
+    cookMinutes
+    notes
+    source
+    tags
+    draft
+    importStatus
+    importError
+    coverPhotoUrl
+    coverThumbnailUrl
+    ingredients { id quantity unit name note position }
+    steps { id text position }
+    photos { id url thumbnailUrl position }
+  }
+}
+
+mutation DeleteRecipe($spaceId: ID!, $id: ID!) {
+  deleteRecipe(spaceId: $spaceId, id: $id)
+}
+
+mutation PrepareRecipeImport($spaceId: ID!, $files: [RecipeImportFileInput!]!) {
+  prepareRecipeImport(spaceId: $spaceId, files: $files) {
+    recipe { id }
+    uploads { photoId uploadUrl contentType }
+  }
+}
+
+mutation StartRecipeImport($spaceId: ID!, $recipeId: ID!) {
+  startRecipeImport(spaceId: $spaceId, recipeId: $recipeId) {
+    id
+    importStatus
+  }
+}
+
+mutation RequestRecipePhotoUpload($spaceId: ID!, $recipeId: ID!, $contentType: String!) {
+  requestRecipePhotoUpload(spaceId: $spaceId, recipeId: $recipeId, contentType: $contentType) {
+    photoId
+    uploadUrl
+    contentType
+  }
+}
+
+mutation ConfirmRecipePhotoUpload($spaceId: ID!, $recipeId: ID!, $photoId: ID!, $contentType: String!) {
+  confirmRecipePhotoUpload(spaceId: $spaceId, recipeId: $recipeId, photoId: $photoId, contentType: $contentType) {
+    id
+    url
+    thumbnailUrl
+    position
+  }
+}
+
+mutation RemoveRecipePhoto($spaceId: ID!, $recipeId: ID!, $photoId: ID!) {
+  removeRecipePhoto(spaceId: $spaceId, recipeId: $recipeId, photoId: $photoId)
+}
+
+mutation ReorderRecipePhotos($spaceId: ID!, $recipeId: ID!, $photoIds: [ID!]!) {
+  reorderRecipePhotos(spaceId: $spaceId, recipeId: $recipeId, photoIds: $photoIds) { id }
+}

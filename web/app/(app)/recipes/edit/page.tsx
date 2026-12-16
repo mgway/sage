@@ -1,0 +1,129 @@
+'use client';
+
+import {useMutation, useQuery} from '@apollo/client/react';
+import {useRouter, useSearchParams} from 'next/navigation';
+import {Suspense, useEffect, useRef, useState} from 'react';
+import {AddToGroceryDialog} from '@/components/AddToGroceryDialog';
+import {RecipePhotoSection} from '@/components/RecipePhotoSection';
+import {RecipeForm} from '@/components/forms/RecipeForm';
+import {Button} from '@/components/ui/button';
+import {DELETE_RECIPE_MUTATION, MODIFY_RECIPE_MUTATION, RECIPE_QUERY, RECIPES_QUERY} from '@/lib/graphqlDocuments';
+import {useSpace} from '@/lib/space';
+import type {Recipe, RecipeWriteInput} from '@/lib/types';
+
+export default function EditRecipePage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-slate-500">Loading...</p>}>
+      <EditRecipeContent />
+    </Suspense>
+  );
+}
+
+function EditRecipeContent() {
+  const params = useSearchParams();
+  const id = params.get('id');
+  const router = useRouter();
+  const {selectedSpaceId} = useSpace();
+  const [groceryOpen, setGroceryOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [formGeneration, setFormGeneration] = useState(0);
+  const previousStatus = useRef<string | null | undefined>(undefined);
+  const {data, loading, error: loadError, startPolling, stopPolling} = useQuery<{recipe: Recipe | null}>(RECIPE_QUERY, {
+    variables: {spaceId: selectedSpaceId ?? '', id: id ?? ''},
+    skip: !selectedSpaceId || !id,
+  });
+  const recipe = data?.recipe ?? null;
+  const reading = recipe?.importStatus === 'PENDING' || recipe?.importStatus === 'RUNNING';
+  const refetch = selectedSpaceId
+    ? [
+        {query: RECIPES_QUERY, variables: {spaceId: selectedSpaceId}},
+        {query: RECIPE_QUERY, variables: {spaceId: selectedSpaceId, id}},
+      ]
+    : [];
+  const [modifyRecipe, {loading: saving}] = useMutation(MODIFY_RECIPE_MUTATION, {refetchQueries: refetch});
+  const [deleteRecipe] = useMutation(DELETE_RECIPE_MUTATION, {
+    refetchQueries: selectedSpaceId ? [{query: RECIPES_QUERY, variables: {spaceId: selectedSpaceId}}] : [],
+  });
+
+  useEffect(() => {
+    if (reading) {
+      startPolling(2000);
+    } else {
+      stopPolling();
+    }
+    return () => stopPolling();
+  }, [reading, startPolling, stopPolling]);
+
+  useEffect(() => {
+    const status = recipe?.importStatus;
+    const wasReading = previousStatus.current === 'PENDING' || previousStatus.current === 'RUNNING';
+    const finished = status === 'SUCCEEDED' || status === 'FAILED';
+    if (wasReading && finished) {
+      setFormGeneration((generation) => generation + 1);
+    }
+    previousStatus.current = status;
+  }, [recipe?.importStatus]);
+
+  async function onSubmit(input: RecipeWriteInput) {
+    if (!selectedSpaceId || !id) {
+      return;
+    }
+    setError(null);
+    try {
+      await modifyRecipe({variables: {spaceId: selectedSpaceId, id, input}});
+      router.push('/recipes');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not save the recipe');
+    }
+  }
+
+  async function discard() {
+    if (!selectedSpaceId || !id) {
+      return;
+    }
+    await deleteRecipe({variables: {spaceId: selectedSpaceId, id}});
+    router.push('/recipes');
+  }
+
+  if (!id) {
+    return <p className="text-sm text-slate-500">Missing recipe.</p>;
+  }
+  if (loading && !recipe) {
+    return <p className="text-sm text-slate-500">Loading recipe...</p>;
+  }
+  if (loadError) {
+    return <p className="text-sm text-red-600">{loadError.message}</p>;
+  }
+  if (!recipe || !selectedSpaceId) {
+    return <p className="text-sm text-slate-500">Recipe not found.</p>;
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">{recipe.draft ? 'Draft recipe' : 'Edit recipe'}</h1>
+          {reading ? <p className="text-sm text-slate-500">Reading the photos…</p> : null}
+          {recipe.importStatus === 'FAILED' && recipe.importError ? (
+            <p className="text-sm text-red-600">{recipe.importError} You can fill the recipe in by hand.</p>
+          ) : null}
+        </div>
+        <Button type="button" variant="outline" onClick={() => setGroceryOpen(true)} disabled={recipe.ingredients.length === 0}>
+          Add to grocery list
+        </Button>
+      </div>
+      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      <RecipePhotoSection spaceId={selectedSpaceId} recipeId={recipe.id} photos={recipe.photos} />
+      <RecipeForm
+        key={`${recipe.id}-${formGeneration}`}
+        initialValue={recipe}
+        draft={recipe.draft}
+        disabled={reading}
+        submitting={saving}
+        onSubmit={onSubmit}
+        onDiscard={recipe.draft ? discard : undefined}
+      />
+      <AddToGroceryDialog spaceId={selectedSpaceId} recipe={recipe} open={groceryOpen} onOpenChange={setGroceryOpen} />
+    </div>
+  );
+}
