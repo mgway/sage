@@ -16,7 +16,7 @@ await sharp({
     width: size,
     height: size,
     channels: 4,
-    background: {r: 248, g: 250, b: 252, alpha: 1},
+    background: {r: 246, g: 241, b: 232, alpha: 1},
   },
 })
   .composite([{input: iconPng, gravity: 'center'}])

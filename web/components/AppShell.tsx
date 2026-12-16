@@ -35,7 +35,7 @@ export function AppShell({children}: {children: React.ReactNode}) {
     <div className="min-h-screen bg-slate-50">
       <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-slate-200 bg-white p-4 md:block">
         <Link href="/recipes" className="flex items-center gap-2 text-lg font-semibold text-slate-950">
-          <BookOpen className="h-5 w-5" />
+          <BookOpen className="h-5 w-5 text-sage-700" />
           Sage
         </Link>
         <nav className="mt-8 grid gap-1">
@@ -56,7 +56,7 @@ export function AppShell({children}: {children: React.ReactNode}) {
               <DialogContent className="left-0 top-0 h-full w-80 max-w-[85vw] translate-x-0 translate-y-0 content-start rounded-none border-y-0 border-l-0 p-4">
                 <DialogHeader>
                   <DialogTitle className="flex items-center gap-2 text-left">
-                    <BookOpen className="h-5 w-5" />
+                    <BookOpen className="h-5 w-5 text-sage-700" />
                     Sage
                   </DialogTitle>
                 </DialogHeader>
@@ -105,7 +105,7 @@ function NavLink({
       onClick={onNavigate}
       className={cn(
         'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950',
-        active && 'bg-slate-900 text-white hover:bg-slate-900 hover:text-white dark:text-neutral-950 dark:hover:text-neutral-950',
+        active && 'bg-sage-700 text-white hover:bg-sage-700 hover:text-white',
       )}
     >
       <Icon className="h-4 w-4" />

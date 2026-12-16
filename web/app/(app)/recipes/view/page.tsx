@@ -156,7 +156,7 @@ function RecipePhotos({recipe}: {recipe: Recipe}) {
               key={photo.id}
               type="button"
               aria-label="Show photo"
-              className={photo.id === selected.id ? 'rounded-lg ring-2 ring-slate-900' : 'rounded-lg opacity-70'}
+              className={photo.id === selected.id ? 'rounded-lg ring-2 ring-sage-700' : 'rounded-lg opacity-70'}
               onClick={() => setSelectedId(photo.id)}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}

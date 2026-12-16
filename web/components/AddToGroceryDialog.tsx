@@ -85,7 +85,7 @@ export function AddToGroceryDialog({
                 <label className="flex items-start gap-2 text-sm">
                   <input
                     type="checkbox"
-                    className="mt-1"
+                    className="mt-1 accent-sage-700"
                     checked={selected[ingredient.id] !== false}
                     onChange={(event) => setSelected((current) => ({...current, [ingredient.id]: event.target.checked}))}
                   />

@@ -3,6 +3,6 @@
   "short_name": "Sage",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#f8fafc"
+  "background_color": "#f6f1e8",
+  "theme_color": "#f6f1e8"
 }

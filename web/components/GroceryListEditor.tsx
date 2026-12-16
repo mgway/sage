@@ -265,7 +265,7 @@ function SortableGroceryRow({
         type="checkbox"
         checked={item.checked}
         aria-label={`Check ${item.name}`}
-        className="size-6 shrink-0 accent-slate-900"
+        className="size-6 shrink-0 accent-sage-700"
         onChange={(event) => onChecked(event.target.checked)}
       />
       <div className="min-w-0 flex-1">
