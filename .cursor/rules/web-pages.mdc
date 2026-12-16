@@ -59,7 +59,7 @@ const [deleteRecipe] = useMutation(DELETE_RECIPE_MUTATION, {
 });
 ```
 
-Do not optimistically update the cache for soft-deletes — the refetch is the source of truth. Grocery drag-and-drop may update local row order immediately, then refetch so the server order wins.
+Do not optimistically update the cache for soft-deletes — the refetch is the source of truth. Grocery drag-and-drop may update local row order immediately, then refetch so the server order wins. Checking a grocery item updates the row immediately, then saves in the background and retries with backoff from 1s up to 30s. A later refetch must not clear a check that is still waiting to save.
 
 ## List page shape
 

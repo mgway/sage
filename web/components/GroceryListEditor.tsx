@@ -19,8 +19,8 @@ import {
 import {CSS} from '@dnd-kit/utilities';
 import {useMutation} from '@apollo/client/react';
 import {GripVertical} from 'lucide-react';
-import {useEffect, useState} from 'react';
-import {GroceryItemForm, type GroceryItemFormValues} from '@/components/forms/GroceryItemForm';
+import {useEffect, useRef, useState} from 'react';
+import {GroceryItemForm, GroceryLineAddForm, type GroceryItemFormValues} from '@/components/forms/GroceryItemForm';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog';
 import {
@@ -38,6 +38,11 @@ export function GroceryListEditor({spaceId, listId, items}: {spaceId: string; li
   const [rows, setRows] = useState(items);
   const [editing, setEditing] = useState<GroceryItem | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pendingSaves, setPendingSaves] = useState(0);
+  const rowsRef = useRef(rows);
+  const pendingChecks = useRef(new Map<string, boolean>());
+  const saveTails = useRef(new Map<string, Promise<void>>());
+  const alive = useRef(true);
   const refetch = [{query: GROCERY_LIST_QUERY, variables: {spaceId, id: listId}}];
   const [addItems] = useMutation(ADD_GROCERY_ITEMS_MUTATION, {refetchQueries: refetch});
   const [modifyItem] = useMutation(MODIFY_GROCERY_ITEM_MUTATION, {refetchQueries: refetch});
@@ -50,8 +55,87 @@ export function GroceryListEditor({spaceId, listId, items}: {spaceId: string; li
   );
 
   useEffect(() => {
-    setRows([...items].sort((left, right) => left.position - right.position));
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const next = [...items]
+      .sort((left, right) => left.position - right.position)
+      .map((item) => pendingChecks.current.has(item.id)
+        ? {...item, checked: pendingChecks.current.get(item.id) ?? item.checked}
+        : item);
+    rowsRef.current = next;
+    setRows(next);
   }, [items]);
+
+  function replaceRows(next: GroceryItem[]) {
+    rowsRef.current = next;
+    setRows(next);
+  }
+
+  function rememberPending(itemId: string, checked: boolean) {
+    pendingChecks.current.set(itemId, checked);
+    setPendingSaves(pendingChecks.current.size);
+  }
+
+  function forgetPending(itemId: string, checked: boolean) {
+    if (pendingChecks.current.get(itemId) !== checked) {
+      return;
+    }
+    pendingChecks.current.delete(itemId);
+    setPendingSaves(pendingChecks.current.size);
+  }
+
+  function setChecked(itemId: string, checked: boolean) {
+    replaceRows(rowsRef.current.map((row) => row.id === itemId ? {...row, checked} : row));
+    rememberPending(itemId, checked);
+    const previous = saveTails.current.get(itemId) ?? Promise.resolve();
+    const next = previous.then(() => saveChecked(itemId), () => saveChecked(itemId));
+    saveTails.current.set(itemId, next);
+  }
+
+  async function saveChecked(itemId: string) {
+    let delay = 1_000;
+    while (alive.current && pendingChecks.current.has(itemId)) {
+      const checked = pendingChecks.current.get(itemId);
+      const row = rowsRef.current.find((item) => item.id === itemId);
+      if (checked === undefined || !row) {
+        pendingChecks.current.delete(itemId);
+        setPendingSaves(pendingChecks.current.size);
+        return;
+      }
+      try {
+        await modifyItem({
+          variables: {
+            spaceId,
+            listId,
+            itemId,
+            name: row.name,
+            note: row.note ?? null,
+            quantity: row.quantity ?? null,
+            unit: row.unit ?? null,
+            checked,
+          },
+        });
+        if (pendingChecks.current.get(itemId) !== checked) {
+          delay = 1_000;
+          continue;
+        }
+        forgetPending(itemId, checked);
+        return;
+      } catch {
+        if (pendingChecks.current.get(itemId) !== checked) {
+          delay = 1_000;
+          continue;
+        }
+        await sleep(delay);
+        delay = Math.min(delay * 2, 30_000);
+      }
+    }
+  }
 
   async function onDragEnd(event: DragEndEvent) {
     const {active, over} = event;
@@ -64,7 +148,7 @@ export function GroceryListEditor({spaceId, listId, items}: {spaceId: string; li
       return;
     }
     const next = arrayMove(rows, oldIndex, newIndex);
-    setRows(next);
+    replaceRows(next);
     setError(null);
     try {
       await reorder({variables: {spaceId, listId, itemIds: next.map((row) => row.id)}});
@@ -101,12 +185,11 @@ export function GroceryListEditor({spaceId, listId, items}: {spaceId: string; li
 
   return (
     <div className="space-y-6">
-      <div className="rounded-lg border border-slate-200 bg-white p-4">
-        <h2 className="mb-3 font-medium">Add an item</h2>
-        <GroceryItemForm submitLabel="Add" onSubmit={add} />
-      </div>
       <div className="flex items-center justify-between">
-        <p className="text-sm text-slate-500">{rows.length} items</p>
+        <p className="text-sm text-slate-500">
+          {rows.length} items
+          {pendingSaves > 0 ? ' · Saving…' : ''}
+        </p>
         <Button type="button" variant="outline" size="sm" disabled={checkedCount === 0} onClick={() => void clearChecked({variables: {spaceId, listId}})}>
           Clear checked
         </Button>
@@ -120,18 +203,7 @@ export function GroceryListEditor({spaceId, listId, items}: {spaceId: string; li
               <SortableGroceryRow
                 key={item.id}
                 item={item}
-                onChecked={(checked) => void modifyItem({
-                  variables: {
-                    spaceId,
-                    listId,
-                    itemId: item.id,
-                    name: item.name,
-                    note: item.note ?? null,
-                    quantity: item.quantity ?? null,
-                    unit: item.unit ?? null,
-                    checked,
-                  },
-                })}
+                onChecked={(checked) => setChecked(item.id, checked)}
                 onEdit={() => setEditing(item)}
                 onDelete={() => void deleteItem({variables: {spaceId, listId, itemId: item.id}})}
               />
@@ -139,6 +211,9 @@ export function GroceryListEditor({spaceId, listId, items}: {spaceId: string; li
           </ul>
         </SortableContext>
       </DndContext>
+      <div className="rounded-lg border border-slate-200 bg-white p-4">
+        <GroceryLineAddForm onSubmit={add} />
+      </div>
       <Dialog open={Boolean(editing)} onOpenChange={(open) => { if (!open) setEditing(null); }}>
         <DialogContent>
           <DialogHeader>
@@ -156,6 +231,12 @@ export function GroceryListEditor({spaceId, listId, items}: {spaceId: string; li
       </Dialog>
     </div>
   );
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 function SortableGroceryRow({

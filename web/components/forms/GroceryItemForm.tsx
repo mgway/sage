@@ -1,12 +1,14 @@
 'use client';
 
 import {zodResolver} from '@hookform/resolvers/zod';
+import {useState, type FormEvent} from 'react';
 import {useForm, type Resolver} from 'react-hook-form';
 import {z} from 'zod';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
+import {parseGroceryLine} from '@/lib/groceryLine';
 import {NO_UNIT, UNITS, formatQuantity, parseQuantityInput, unitLabel} from '@/lib/units';
 
 const schema = z.object({
@@ -24,6 +26,46 @@ export type GroceryItemFormValues = {
   quantity: string | null;
   unit: string | null;
 };
+
+export function GroceryLineAddForm({
+  disabled,
+  onSubmit,
+}: {
+  disabled?: boolean;
+  onSubmit: (values: GroceryItemFormValues) => Promise<void>;
+}) {
+  const [line, setLine] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const parsed = parseGroceryLine(line);
+    if ('error' in parsed) {
+      setError(parsed.error);
+      return;
+    }
+    setError(null);
+    await onSubmit(parsed);
+    setLine('');
+  }
+
+  return (
+    <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-wrap items-end gap-3">
+      <div className="min-w-[16rem] flex-1 space-y-2">
+        <Label htmlFor="grocery-line">Add an item</Label>
+        <Input
+          id="grocery-line"
+          value={line}
+          disabled={disabled}
+          placeholder="1.5 lbs ground beef -- 80/20"
+          onChange={(event) => setLine(event.target.value)}
+        />
+        {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      </div>
+      <Button type="submit" disabled={disabled || !line.trim()}>Add</Button>
+    </form>
+  );
+}
 
 export function GroceryItemForm({
   initialValue,

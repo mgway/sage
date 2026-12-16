@@ -63,7 +63,7 @@ const form = useForm<FormInput, unknown, FormOutput>({...});
 
 For optional text fields, trim and convert empty strings to `undefined` before calling `onSubmit`. On the **edit** page wrapper, send `null` for any field the user cleared so the backend clears it (see `web-graphql` rule for `undefined` vs `null` semantics). On the **new** page wrapper, send `undefined` for omitted fields.
 
-Quantity and unit on a grocery line or ingredient may both be omitted. A grocery note is optional and is not a merge key.
+Quantity and unit on a grocery line or ingredient may both be omitted. A grocery note is optional and is not a merge key. Adding a grocery item is one field, `[Quantity] [Unit] Name -- [Note]`, parsed by `parseGroceryLine`. Editing an item stays a four-field modal.
 
 ## Enter key
 
