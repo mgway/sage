@@ -6,11 +6,12 @@ import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
 import {Suspense, useState} from 'react';
 import {AddToGroceryDialog} from '@/components/AddToGroceryDialog';
+import {RecipeImage} from '@/components/RecipeImage';
 import {Button} from '@/components/ui/button';
 import {RECIPE_QUERY} from '@/lib/graphqlDocuments';
+import {ingredientLine} from '@/lib/ingredientLine';
 import {useSpace} from '@/lib/space';
-import type {Recipe, RecipeIngredient} from '@/lib/types';
-import {formatAmount} from '@/lib/units';
+import type {Recipe} from '@/lib/types';
 
 export default function RecipeViewPage() {
   return (
@@ -54,6 +55,9 @@ function RecipeViewContent() {
         <div className="flex gap-2">
           <Button type="button" variant="outline" disabled={ingredients.length === 0} onClick={() => setGroceryOpen(true)}>
             Add to grocery list
+          </Button>
+          <Button asChild variant="outline">
+            <Link href={`/recipes/print?id=${encodeURIComponent(recipe.id)}`}>Print</Link>
           </Button>
           <Button asChild>
             <Link href={`/recipes/edit?id=${encodeURIComponent(recipe.id)}`}>Edit</Link>
@@ -159,8 +163,12 @@ function RecipePhotos({recipe}: {recipe: Recipe}) {
               className={photo.id === selected.id ? 'rounded-lg ring-2 ring-sage-700' : 'rounded-lg opacity-70'}
               onClick={() => setSelectedId(photo.id)}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo.thumbnailUrl || photo.url} alt="" className="h-16 w-24 rounded-lg object-cover" />
+              <RecipeImage
+                src={photo.thumbnailUrl || photo.url}
+                fallback={photo.url}
+                alt=""
+                className="h-16 w-24 rounded-lg object-cover"
+              />
             </button>
           ))}
         </div>
@@ -169,16 +177,3 @@ function RecipePhotos({recipe}: {recipe: Recipe}) {
   );
 }
 
-function ingredientLine(ingredient: RecipeIngredient): string {
-  const name = ingredient.name.trim();
-  const quantity = ingredient.quantity?.trim() ?? '';
-  const amount = Number(quantity);
-  const singular = !quantity || (Number.isFinite(amount) && Math.abs(amount - 1) < 0.001);
-  let line = `${formatAmount(ingredient.quantity, ingredient.unit)} ${name}`.trim();
-  if (singular && ingredient.unit === 'PINCH') {
-    line = `a pinch of ${name}`;
-  } else if (singular && ingredient.unit === 'DASH') {
-    line = `a dash of ${name}`;
-  }
-  return ingredient.note?.trim() ? `${line}, ${ingredient.note.trim()}` : line;
-}

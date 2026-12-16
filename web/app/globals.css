@@ -68,3 +68,51 @@ body {
     background-color: #26211c;
   }
 }
+
+@page letter-sheet {
+  size: letter portrait;
+  margin: 0.5in;
+}
+
+@page card-sheet {
+  size: 6in 4in;
+  margin: 0.15in;
+}
+
+.recipe-print-letter {
+  page: letter-sheet;
+}
+
+.recipe-print-card {
+  page: card-sheet;
+  background-color: #fffdf8 !important;
+  color: #2a241f !important;
+}
+
+.recipe-print-card * {
+  color: #2a241f !important;
+  border-color: #e3d8c6 !important;
+}
+
+@media print {
+  .app-chrome {
+    display: none !important;
+  }
+
+  .app-frame {
+    padding-left: 0 !important;
+  }
+
+  .app-main {
+    padding: 0 !important;
+  }
+
+  .recipe-print-letter,
+  .recipe-print-card {
+    width: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+  }
+}

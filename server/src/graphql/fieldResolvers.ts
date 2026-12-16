@@ -1,7 +1,28 @@
 import {Spaces, type GroceryItemType, type RecipeType, type SpaceUserType} from '../dynamoTable.js';
+import {coverPhotoFrom} from '../recipeCover.js';
 import type {GraphQLContext} from './context.js';
 import {activeOnly, photoThumbnailUrlFromOriginalUrl} from './helpers.js';
 import {requireSpaceMember, requireSpaceOwner} from './spaceAccess.js';
+
+const coverLoads = new WeakMap<GraphQLContext, Map<string, Promise<string | null>>>();
+
+function recipeCoverUrl(context: GraphQLContext, parent: {spaceId: string; id: string}): Promise<string | null> {
+    let cached = coverLoads.get(context);
+    if (!cached) {
+        cached = new Map();
+        coverLoads.set(context, cached);
+    }
+    const key = `${parent.spaceId}:${parent.id}`;
+    const existing = cached.get(key);
+    if (existing) {
+        return existing;
+    }
+    const pending = context.models.photos.find({spaceId: parent.spaceId, recipeId: parent.id}).then((photos) => {
+        return coverPhotoFrom(activeOnly(photos))?.url ?? null;
+    });
+    cached.set(key, pending);
+    return pending;
+}
 
 type WithSpace = {spaceId: string};
 type Step = {position?: number | null; text?: string | null};
@@ -14,8 +35,18 @@ export const fieldResolvers = {
             }
             return photoThumbnailUrlFromOriginalUrl(parent.url);
         },
+        tags(parent: {tags?: string[] | null}) {
+            return parent.tags ?? [];
+        },
     },
     Recipe: {
+        async coverPhotoUrl(parent: RecipeType, _: unknown, context: GraphQLContext) {
+            return recipeCoverUrl(context, {spaceId: parent.spaceId, id: parent.id});
+        },
+        async coverThumbnailUrl(parent: RecipeType, _: unknown, context: GraphQLContext) {
+            const url = await recipeCoverUrl(context, {spaceId: parent.spaceId, id: parent.id});
+            return url ? photoThumbnailUrlFromOriginalUrl(url) : null;
+        },
         draft(parent: RecipeType) {
             return Boolean(parent.draft);
         },

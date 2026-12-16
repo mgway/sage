@@ -1,4 +1,5 @@
 import {GraphQLError} from 'graphql';
+import {addBasicIngredient, removeBasicIngredient} from '../basicIngredients.js';
 import {
     addGroceryItems,
     clearCheckedGroceryItems,
@@ -175,6 +176,14 @@ export const mutationResolvers = {
         async clearCheckedGroceryItems(_: unknown, {spaceId, listId}: SpaceId & {listId: string}, context: GraphQLContext) {
             await requireSpaceMember(context, spaceId);
             return clearCheckedGroceryItems(spaceId, listId);
+        },
+        async addBasicIngredient(_: unknown, {spaceId, name}: SpaceId & {name: string}, context: GraphQLContext) {
+            await requireSpaceMember(context, spaceId);
+            return addBasicIngredient(spaceId, name);
+        },
+        async removeBasicIngredient(_: unknown, {spaceId, name}: SpaceId & {name: string}, context: GraphQLContext) {
+            await requireSpaceMember(context, spaceId);
+            return removeBasicIngredient(spaceId, name);
         },
         async reorderGroceryItems(
             _: unknown,

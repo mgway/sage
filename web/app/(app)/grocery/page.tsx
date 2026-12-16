@@ -4,6 +4,7 @@ import {useMutation, useQuery} from '@apollo/client/react';
 import {Pencil, Trash2} from 'lucide-react';
 import Link from 'next/link';
 import {useState} from 'react';
+import {BasicIngredients} from '@/components/BasicIngredients';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog';
 import {Input} from '@/components/ui/input';
@@ -22,6 +23,7 @@ export default function GroceryListsPage() {
   const [createList] = useMutation(CREATE_GROCERY_LIST_MUTATION, {refetchQueries: refetch});
   const [renameList] = useMutation(RENAME_GROCERY_LIST_MUTATION, {refetchQueries: refetch});
   const [deleteList] = useMutation(DELETE_GROCERY_LIST_MUTATION, {refetchQueries: refetch});
+  const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
   const [renameTarget, setRenameTarget] = useState<GroceryListSummary | null>(null);
   const [renameValue, setRenameValue] = useState('');
@@ -30,26 +32,10 @@ export default function GroceryListsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Grocery lists</h1>
+        <Button type="button" onClick={() => { setName(''); setCreating(true); }}>New list</Button>
       </div>
-      <form
-        className="flex flex-wrap items-end gap-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!selectedSpaceId || !name.trim()) {
-            return;
-          }
-          void createList({variables: {spaceId: selectedSpaceId, name: name.trim()}});
-          setName('');
-        }}
-      >
-        <div className="space-y-2">
-          <Label htmlFor="new-list">New list</Label>
-          <Input id="new-list" value={name} onChange={(event) => setName(event.target.value)} placeholder="Costco" />
-        </div>
-        <Button type="submit" disabled={!name.trim()}>Create</Button>
-      </form>
       {error ? <p className="text-sm text-red-600">{error.message}</p> : null}
       {loading ? <p className="text-sm text-slate-500">Loading lists...</p> : null}
       <ul className="grid gap-3">
@@ -72,6 +58,32 @@ export default function GroceryListsPage() {
           </li>
         ))}
       </ul>
+      {selectedSpaceId ? <BasicIngredients spaceId={selectedSpaceId} /> : null}
+      <Dialog open={creating} onOpenChange={setCreating}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>New list</DialogTitle></DialogHeader>
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!selectedSpaceId || !name.trim()) {
+                return;
+              }
+              void createList({variables: {spaceId: selectedSpaceId, name: name.trim()}});
+              setCreating(false);
+            }}
+          >
+            <div className="space-y-2">
+              <Label htmlFor="new-list">Name</Label>
+              <Input id="new-list" value={name} onChange={(event) => setName(event.target.value)} placeholder="Costco" autoFocus />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setCreating(false)}>Cancel</Button>
+              <Button type="submit" disabled={!name.trim()}>Create</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
       <Dialog open={Boolean(renameTarget)} onOpenChange={(open) => { if (!open) setRenameTarget(null); }}>
         <DialogContent>
           <DialogHeader><DialogTitle>Rename list</DialogTitle></DialogHeader>

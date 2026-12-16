@@ -51,6 +51,7 @@ const schema = {
             createdAt: {type: String},
             modifiedAt: {type: String},
             deletedAt: {type: String},
+            basicIngredients: {type: Array, items: {type: String}},
         },
         spaceUser: {
             type: {type: String, value: 'spaceUser', required: true},
@@ -136,6 +137,7 @@ const schema = {
             recipeId: {type: String, required: true},
             url: {type: String},
             position: {type: Number},
+            tags: {type: Array, items: {type: String}},
             createdAt: {type: String},
             modifiedAt: {type: String},
             deletedAt: {type: String},

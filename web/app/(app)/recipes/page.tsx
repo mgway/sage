@@ -7,6 +7,7 @@ import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect, useMemo, useState} from 'react';
 import {DataTable} from '@/components/DataTable';
+import {RecipeImage} from '@/components/RecipeImage';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog';
 import {Input} from '@/components/ui/input';
@@ -139,8 +140,12 @@ export default function RecipesPage() {
             {filtered.map((recipe) => (
               <Link key={recipe.id} href={recipeHref(recipe)} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                 {recipe.coverPhotoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={recipe.coverThumbnailUrl || recipe.coverPhotoUrl} alt="" className="aspect-video w-full object-cover" />
+                  <RecipeImage
+                    src={recipe.coverThumbnailUrl || recipe.coverPhotoUrl}
+                    fallback={recipe.coverPhotoUrl}
+                    alt=""
+                    className="aspect-video w-full object-cover"
+                  />
                 ) : (
                   <div className="flex aspect-video items-center justify-center bg-slate-100 text-sm text-slate-400">No photo</div>
                 )}

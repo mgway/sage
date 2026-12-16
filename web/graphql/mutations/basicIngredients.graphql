@@ -1,0 +1,7 @@
+mutation AddBasicIngredient($spaceId: ID!, $name: String!) {
+  addBasicIngredient(spaceId: $spaceId, name: $name)
+}
+
+mutation RemoveBasicIngredient($spaceId: ID!, $name: String!) {
+  removeBasicIngredient(spaceId: $spaceId, name: $name)
+}

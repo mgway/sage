@@ -36,7 +36,7 @@ export function AppShell({children}: {children: React.ReactNode}) {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col overflow-hidden border-r border-slate-200 bg-white p-4 md:flex">
+      <aside className="app-chrome fixed inset-y-0 left-0 hidden w-64 flex-col overflow-hidden border-r border-slate-200 bg-white p-4 md:flex">
         <Link href="/recipes" className="flex items-center gap-2 text-lg font-semibold text-slate-950">
           <SageMark />
           Sage
@@ -45,8 +45,8 @@ export function AppShell({children}: {children: React.ReactNode}) {
           <SideNav pathname={pathname} />
         </nav>
       </aside>
-      <div className="md:pl-64">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 md:px-8">
+      <div className="app-frame md:pl-64">
+        <header className="app-chrome sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 md:px-8">
           <div className="flex items-center gap-3 md:hidden">
             <Dialog open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
               <DialogTrigger asChild>
@@ -84,7 +84,7 @@ export function AppShell({children}: {children: React.ReactNode}) {
             </div>
           </div>
         </header>
-        <main className="p-4 md:p-8">{children}</main>
+        <main className="app-main p-4 md:p-8">{children}</main>
       </div>
     </div>
   );

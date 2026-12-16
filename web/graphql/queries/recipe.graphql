@@ -15,6 +15,6 @@ query Recipe($spaceId: ID!, $id: ID!) {
     coverThumbnailUrl
     ingredients { id quantity unit name note position }
     steps { id text position }
-    photos { id url thumbnailUrl position }
+    photos { id url thumbnailUrl position tags }
   }
 }

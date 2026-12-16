@@ -87,6 +87,7 @@ type RecipePhoto {
     url: String!
     thumbnailUrl: String
     position: Int!
+    tags: [String!]!
 }
 
 type Recipe {
@@ -182,6 +183,7 @@ type Query {
     recipe(spaceId: ID!, id: ID!): Recipe
     groceryLists(spaceId: ID!): [GroceryList!]!
     groceryList(spaceId: ID!, id: ID!): GroceryList
+    basicIngredients(spaceId: ID!): [String!]!
 }
 
 type Mutation {
@@ -221,4 +223,7 @@ type Mutation {
     deleteGroceryItem(spaceId: ID!, listId: ID!, itemId: ID!): Boolean!
     clearCheckedGroceryItems(spaceId: ID!, listId: ID!): GroceryList!
     reorderGroceryItems(spaceId: ID!, listId: ID!, itemIds: [ID!]!): GroceryList!
+
+    addBasicIngredient(spaceId: ID!, name: String!): [String!]!
+    removeBasicIngredient(spaceId: ID!, name: String!): [String!]!
 }

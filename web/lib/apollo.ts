@@ -54,6 +54,7 @@ export const apolloClient = new ApolloClient({
           recipe: {keyArgs: ['spaceId', 'id']},
           groceryLists: {keyArgs: ['spaceId']},
           groceryList: {keyArgs: ['spaceId', 'id']},
+          basicIngredients: {keyArgs: ['spaceId']},
         },
       },
     },

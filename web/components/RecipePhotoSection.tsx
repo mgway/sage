@@ -1,7 +1,10 @@
 'use client';
 
 import {useMutation} from '@apollo/client/react';
-import {useState} from 'react';
+import {ArrowDown, ArrowUp, Replace, Trash2} from 'lucide-react';
+import {useEffect, useState} from 'react';
+import {PhotoReviewOverlay} from '@/components/PhotoReviewOverlay';
+import {RecipeImage} from '@/components/RecipeImage';
 import {Button} from '@/components/ui/button';
 import {
   CONFIRM_RECIPE_PHOTO_UPLOAD_MUTATION,
@@ -26,6 +29,8 @@ export function RecipePhotoSection({
 }) {
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reviewId, setReviewId] = useState<string | null>(null);
+  const [desktop, setDesktop] = useState(false);
   const refetch = [
     {query: RECIPE_QUERY, variables: {spaceId, id: recipeId}},
     {query: RECIPES_QUERY, variables: {spaceId}},
@@ -37,6 +42,15 @@ export function RecipePhotoSection({
   const [removePhoto] = useMutation(REMOVE_RECIPE_PHOTO_MUTATION, {refetchQueries: refetch});
   const [reorderPhotos] = useMutation(REORDER_RECIPE_PHOTOS_MUTATION, {refetchQueries: refetch});
   const ordered = [...photos].sort((left, right) => left.position - right.position);
+  const reviewing = ordered.find((photo) => photo.id === reviewId) ?? null;
+
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 768px)');
+    const update = () => setDesktop(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
 
   async function onFiles(fileList: FileList | null) {
     const files = [...(fileList ?? [])];
@@ -141,14 +155,35 @@ export function RecipePhotoSection({
       {ordered.length === 0 ? <p className="text-sm text-slate-500">No photos yet.</p> : null}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {ordered.map((photo, index) => (
-          <figure key={photo.id} className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo.thumbnailUrl || photo.url} alt="" className="aspect-video w-full object-cover" />
-            <figcaption className="flex gap-2 p-2">
-              <Button type="button" variant="outline" size="sm" disabled={index === 0 || busy} onClick={() => void move(index, -1)}>Up</Button>
-              <Button type="button" variant="outline" size="sm" disabled={index === ordered.length - 1 || busy} onClick={() => void move(index, 1)}>Down</Button>
-              <label className="inline-flex h-9 cursor-pointer items-center rounded-md border border-slate-200 bg-white px-3 text-sm font-medium hover:bg-slate-100">
-                Replace
+          <figure key={photo.id} className="rounded-lg border border-slate-200 bg-white">
+            {desktop ? (
+              <button type="button" className="block w-full overflow-hidden rounded-t-lg" onClick={() => setReviewId(photo.id)}>
+                <RecipeImage
+                  src={photo.thumbnailUrl || photo.url}
+                  fallback={photo.url}
+                  alt=""
+                  className="aspect-video w-full object-cover"
+                />
+              </button>
+            ) : (
+              <div className="overflow-hidden rounded-t-lg">
+                <RecipeImage
+                  src={photo.thumbnailUrl || photo.url}
+                  fallback={photo.url}
+                  alt=""
+                  className="aspect-video w-full object-cover"
+                />
+              </div>
+            )}
+            <figcaption className="flex flex-wrap gap-2 p-2">
+              <Button type="button" variant="outline" size="sm" className="px-2" aria-label="Move photo up" disabled={index === 0 || busy} onClick={() => void move(index, -1)}>
+                <ArrowUp className="h-4 w-4" />
+              </Button>
+              <Button type="button" variant="outline" size="sm" className="px-2" aria-label="Move photo down" disabled={index === ordered.length - 1 || busy} onClick={() => void move(index, 1)}>
+                <ArrowDown className="h-4 w-4" />
+              </Button>
+              <label className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white hover:bg-slate-100 ${busy ? 'pointer-events-none opacity-50' : ''}`} aria-label="Replace photo">
+                <Replace className="h-4 w-4" />
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
@@ -161,13 +196,14 @@ export function RecipePhotoSection({
                   }}
                 />
               </label>
-              <Button type="button" variant="destructive" size="sm" disabled={busy} onClick={() => void removePhoto({variables: {spaceId, recipeId, photoId: photo.id}})}>
-                Remove
+              <Button type="button" variant="ghost" size="sm" className="px-2 text-red-700 hover:text-red-800" aria-label="Remove photo" disabled={busy} onClick={() => void removePhoto({variables: {spaceId, recipeId, photoId: photo.id}})}>
+                <Trash2 className="h-4 w-4" />
               </Button>
             </figcaption>
           </figure>
         ))}
       </div>
+      {reviewing ? <PhotoReviewOverlay photo={reviewing} onClose={() => setReviewId(null)} /> : null}
     </section>
   );
 }

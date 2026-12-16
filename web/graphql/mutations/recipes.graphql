@@ -19,7 +19,7 @@ mutation ModifyRecipe($spaceId: ID!, $id: ID!, $input: RecipeInput!) {
     coverThumbnailUrl
     ingredients { id quantity unit name note position }
     steps { id text position }
-    photos { id url thumbnailUrl position }
+    photos { id url thumbnailUrl position tags }
   }
 }
 

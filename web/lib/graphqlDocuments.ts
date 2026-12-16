@@ -16,7 +16,7 @@ const RECIPE_FIELDS = `
   coverThumbnailUrl
   ingredients { id quantity unit name note position }
   steps { id text position }
-  photos { id url thumbnailUrl position }
+  photos { id url thumbnailUrl position tags }
 `;
 
 export const CURRENT_USER_QUERY = gql`
@@ -69,6 +69,24 @@ export const RECIPE_QUERY = gql`
     recipe(spaceId: $spaceId, id: $id) {
       ${RECIPE_FIELDS}
     }
+  }
+`;
+
+export const BASIC_INGREDIENTS_QUERY = gql`
+  query BasicIngredients($spaceId: ID!) {
+    basicIngredients(spaceId: $spaceId)
+  }
+`;
+
+export const ADD_BASIC_INGREDIENT_MUTATION = gql`
+  mutation AddBasicIngredient($spaceId: ID!, $name: String!) {
+    addBasicIngredient(spaceId: $spaceId, name: $name)
+  }
+`;
+
+export const REMOVE_BASIC_INGREDIENT_MUTATION = gql`
+  mutation RemoveBasicIngredient($spaceId: ID!, $name: String!) {
+    removeBasicIngredient(spaceId: $spaceId, name: $name)
   }
 `;
 

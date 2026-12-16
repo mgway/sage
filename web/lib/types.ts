@@ -30,6 +30,7 @@ export type RecipePhoto = {
   url: string;
   thumbnailUrl?: string | null;
   position: number;
+  tags?: string[];
 };
 
 export type RecipeImportStatus = 'PENDING' | 'RUNNING' | 'SUCCEEDED' | 'FAILED';

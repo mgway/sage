@@ -12,6 +12,7 @@ import {
     tagPhotoRemoved,
     urlsForPhotoKey,
 } from './photoMedia.js';
+import {coverPhotoFrom, IMPORT_PHOTO_TAG} from './recipeCover.js';
 import {startRecipeImportJob} from './recipeImportStart.js';
 import {normalizeQuantity, normalizeUnit, type Unit} from './units.js';
 import {Photos, Recipes} from './dynamoTable.js';
@@ -145,6 +146,7 @@ export async function prepareRecipeImport(
             recipeId: recipe.id,
             url: urls.originalUrl,
             position,
+            tags: [IMPORT_PHOTO_TAG],
             createdAt: timestamp,
             modifiedAt: timestamp,
         });
@@ -153,15 +155,8 @@ export async function prepareRecipeImport(
             uploadUrl: await presignPutOriginal(media.bucket, key, contentType),
             contentType,
         });
-        if (position === 0) {
-            await Recipes.update({
-                spaceId,
-                id: recipe.id,
-                coverPhotoUrl: urls.originalUrl,
-                coverThumbnailUrl: urls.thumbnailUrl,
-            });
-        }
     }
+    await syncRecipeCover(spaceId, recipe.id);
     const stored = await Recipes.get({spaceId, id: recipe.id});
     return {recipe: stored ?? recipe, uploads};
 }
@@ -295,9 +290,8 @@ export async function reorderRecipePhotos(spaceId: string, recipeId: string, pho
 }
 
 export async function syncRecipeCover(spaceId: string, recipeId: string): Promise<void> {
-    const photos = activeOnly(await Photos.find({spaceId, recipeId}))
-        .sort((left, right) => (left.position ?? 0) - (right.position ?? 0));
-    const cover = photos[0]?.url ?? null;
+    const photos = activeOnly(await Photos.find({spaceId, recipeId}));
+    const cover = coverPhotoFrom(photos)?.url ?? null;
     await Recipes.update({
         spaceId,
         id: recipeId,
