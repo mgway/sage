@@ -79,7 +79,7 @@ Two screens are deliberate exceptions:
 
 ## Navigation
 
-Use `next/link` for in-app links and `useRouter().push()` for programmatic navigation. The mobile drawer in `AppShell` closes itself when a `Link` inside it is clicked — preserve that behavior if you add new mobile nav items.
+Use `next/link` for in-app links and `useRouter().push()` for programmatic navigation. The mobile drawer in `AppShell` closes itself when a `Link` inside it is clicked — preserve that behavior if you add new mobile nav items. Grocery lists for the selected space are indented under Grocery in the sidebar and the mobile drawer, linking to `/grocery/list/?id=`. Grocery item edit and delete, and list rename and delete, are pencil and trash icons.
 
 ## Build check
 

@@ -18,7 +18,7 @@ import {
 } from '@dnd-kit/sortable';
 import {CSS} from '@dnd-kit/utilities';
 import {useMutation} from '@apollo/client/react';
-import {GripVertical} from 'lucide-react';
+import {GripVertical, Pencil, Trash2} from 'lucide-react';
 import {useEffect, useRef, useState} from 'react';
 import {GroceryItemForm, GroceryLineAddForm, type GroceryItemFormValues} from '@/components/forms/GroceryItemForm';
 import {Button} from '@/components/ui/button';
@@ -279,8 +279,12 @@ function SortableGroceryRow({
         </button>
         {item.note ? <p className="truncate text-sm text-slate-500">{item.note}</p> : null}
       </div>
-      <Button type="button" variant="outline" size="sm" onClick={onEdit}>Edit</Button>
-      <Button type="button" variant="ghost" size="sm" onClick={onDelete}>Delete</Button>
+      <Button type="button" variant="ghost" size="sm" className="px-2" aria-label={`Edit ${item.name}`} onClick={onEdit}>
+        <Pencil className="h-4 w-4" />
+      </Button>
+      <Button type="button" variant="ghost" size="sm" className="px-2 text-red-700 hover:text-red-800" aria-label={`Delete ${item.name}`} onClick={onDelete}>
+        <Trash2 className="h-4 w-4" />
+      </Button>
     </li>
   );
 }

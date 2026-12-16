@@ -1,6 +1,7 @@
 'use client';
 
 import {useMutation, useQuery} from '@apollo/client/react';
+import {Pencil, Trash2} from 'lucide-react';
 import Link from 'next/link';
 import {useState} from 'react';
 import {Button} from '@/components/ui/button';
@@ -60,9 +61,13 @@ export default function GroceryListsPage() {
               aria-label={`Open ${list.name}`}
             />
             <span className="pointer-events-none relative font-medium">{list.name}</span>
-            <div className="relative z-10 flex gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => { setRenameTarget(list); setRenameValue(list.name); }}>Rename</Button>
-              <Button type="button" variant="destructive" size="sm" onClick={() => setDeleteTarget(list)}>Delete</Button>
+            <div className="relative z-10 flex gap-1">
+              <Button type="button" variant="ghost" size="sm" className="px-2" aria-label={`Rename ${list.name}`} onClick={() => { setRenameTarget(list); setRenameValue(list.name); }}>
+                <Pencil className="h-4 w-4" />
+              </Button>
+              <Button type="button" variant="ghost" size="sm" className="px-2 text-red-700 hover:text-red-800" aria-label={`Delete ${list.name}`} onClick={() => setDeleteTarget(list)}>
+                <Trash2 className="h-4 w-4" />
+              </Button>
             </div>
           </li>
         ))}

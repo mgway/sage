@@ -1,15 +1,18 @@
 'use client';
 
+import {useQuery} from '@apollo/client/react';
 import {signOut} from 'aws-amplify/auth';
 import {BookOpen, Menu, ShoppingCart, UsersRound} from 'lucide-react';
 import Link from 'next/link';
-import {usePathname, useRouter} from 'next/navigation';
-import {useState} from 'react';
+import {usePathname, useRouter, useSearchParams} from 'next/navigation';
+import {Suspense, useState} from 'react';
 import {SpaceSwitcher} from './SpaceSwitcher';
 import {ThemeToggle} from './ThemeToggle';
 import {Button} from './ui/button';
 import {Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger} from './ui/dialog';
+import {GROCERY_LISTS_QUERY} from '@/lib/graphqlDocuments';
 import {useSpace} from '@/lib/space';
+import type {GroceryListSummary} from '@/lib/types';
 import {cn} from '@/lib/utils';
 
 const navItems = [
@@ -33,15 +36,13 @@ export function AppShell({children}: {children: React.ReactNode}) {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-slate-200 bg-white p-4 md:block">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col overflow-hidden border-r border-slate-200 bg-white p-4 md:flex">
         <Link href="/recipes" className="flex items-center gap-2 text-lg font-semibold text-slate-950">
           <BookOpen className="h-5 w-5 text-sage-700" />
           Sage
         </Link>
-        <nav className="mt-8 grid gap-1">
-          {navItems.map((item) => (
-            <NavLink key={item.href} item={item} pathname={pathname} />
-          ))}
+        <nav className="mt-8 grid min-h-0 flex-1 content-start gap-1 overflow-y-auto">
+          <SideNav pathname={pathname} />
         </nav>
       </aside>
       <div className="md:pl-64">
@@ -53,7 +54,7 @@ export function AppShell({children}: {children: React.ReactNode}) {
                   <Menu className="h-5 w-5" />
                 </Button>
               </DialogTrigger>
-              <DialogContent className="left-0 top-0 h-full w-80 max-w-[85vw] translate-x-0 translate-y-0 content-start rounded-none border-y-0 border-l-0 p-4">
+              <DialogContent className="left-0 top-0 h-full w-80 max-w-[85vw] translate-x-0 translate-y-0 content-start overflow-y-auto rounded-none border-y-0 border-l-0 p-4">
                 <DialogHeader>
                   <DialogTitle className="flex items-center gap-2 text-left">
                     <BookOpen className="h-5 w-5 text-sage-700" />
@@ -61,9 +62,7 @@ export function AppShell({children}: {children: React.ReactNode}) {
                   </DialogTitle>
                 </DialogHeader>
                 <nav className="mt-6 grid gap-1">
-                  {navItems.map((item) => (
-                    <NavLink key={item.href} item={item} pathname={pathname} onNavigate={() => setMobileNavOpen(false)} />
-                  ))}
+                  <SideNav pathname={pathname} onNavigate={() => setMobileNavOpen(false)} />
                 </nav>
                 <div className="mt-6 space-y-4 border-t border-slate-200 pt-4">
                   <SpaceSwitcher className="flex-col items-stretch gap-3 [&_button]:w-full" selectTriggerClassName="w-full min-w-0" />
@@ -88,6 +87,23 @@ export function AppShell({children}: {children: React.ReactNode}) {
   );
 }
 
+function SideNav({pathname, onNavigate}: {pathname: string; onNavigate?: () => void}) {
+  return (
+    <>
+      {navItems.map((item) => (
+        <div key={item.href}>
+          <NavLink item={item} pathname={pathname} onNavigate={onNavigate} />
+          {item.href === '/grocery' ? (
+            <Suspense fallback={null}>
+              <GroceryListLinks pathname={pathname} onNavigate={onNavigate} />
+            </Suspense>
+          ) : null}
+        </div>
+      ))}
+    </>
+  );
+}
+
 function NavLink({
   item,
   pathname,
@@ -98,7 +114,10 @@ function NavLink({
   onNavigate?: () => void;
 }) {
   const Icon = item.icon;
-  const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+  const path = pathname.replace(/\/+$/, '') || '/';
+  const active = item.href === '/grocery'
+    ? path === '/grocery'
+    : path === item.href || path.startsWith(`${item.href}/`);
   return (
     <Link
       href={item.href}
@@ -111,5 +130,42 @@ function NavLink({
       <Icon className="h-4 w-4" />
       {item.label}
     </Link>
+  );
+}
+
+function GroceryListLinks({pathname, onNavigate}: {pathname: string; onNavigate?: () => void}) {
+  const {selectedSpaceId} = useSpace();
+  const searchParams = useSearchParams();
+  const {data} = useQuery<{groceryLists: GroceryListSummary[]}>(GROCERY_LISTS_QUERY, {
+    variables: {spaceId: selectedSpaceId ?? ''},
+    skip: !selectedSpaceId,
+  });
+  const lists = data?.groceryLists ?? [];
+  if (lists.length === 0) {
+    return null;
+  }
+  const onListPage = (pathname.replace(/\/+$/, '') || '/') === '/grocery/list';
+  const currentId = searchParams.get('id');
+  return (
+    <ul className="mt-1 grid gap-0.5 pl-7">
+      {lists.map((list) => {
+        const active = onListPage && currentId === list.id;
+        return (
+          <li key={list.id}>
+            <Link
+              href={`/grocery/list?id=${encodeURIComponent(list.id)}`}
+              title={list.name}
+              onClick={onNavigate}
+              className={cn(
+                'block truncate rounded-md px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-950',
+                active && 'bg-sage-700 text-white hover:bg-sage-700 hover:text-white',
+              )}
+            >
+              {list.name}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
