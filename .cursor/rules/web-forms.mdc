@@ -65,6 +65,10 @@ For optional text fields, trim and convert empty strings to `undefined` before c
 
 Quantity and unit on a grocery line or ingredient may both be omitted. A grocery note is optional and is not a merge key.
 
+## Enter key
+
+Enter does not submit `RecipeForm`. In the last ingredient row, Enter adds another ingredient and focuses its quantity field. In the last step, Enter adds another step; Shift+Enter inserts a line break in a step.
+
 ## Multiple submit buttons (e.g. "Save draft")
 
 react-hook-form's `handleSubmit` takes a single handler. Track which button fired via a ref, set in each button's `onClick`, then branch in the handler.

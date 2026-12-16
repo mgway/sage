@@ -40,7 +40,6 @@ export default function SpacePage() {
     <div className="mx-auto max-w-3xl space-y-8">
       <div>
         <h1 className="text-2xl font-semibold">{space?.name ?? 'Space'}</h1>
-        <p className="text-sm text-slate-500">Everyone in the space can edit recipes and grocery lists. The owner manages people and the space itself.</p>
       </div>
       {error ? <p className="text-sm text-red-600">{error.message}</p> : null}
       {isSpaceOwner ? (

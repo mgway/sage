@@ -113,7 +113,6 @@ function EditRecipeContent() {
         </Button>
       </div>
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
-      <RecipePhotoSection spaceId={selectedSpaceId} recipeId={recipe.id} photos={recipe.photos} />
       <RecipeForm
         key={`${recipe.id}-${formGeneration}`}
         initialValue={recipe}
@@ -123,6 +122,7 @@ function EditRecipeContent() {
         onSubmit={onSubmit}
         onDiscard={recipe.draft ? discard : undefined}
       />
+      <RecipePhotoSection spaceId={selectedSpaceId} recipeId={recipe.id} photos={recipe.photos} />
       <AddToGroceryDialog spaceId={selectedSpaceId} recipe={recipe} open={groceryOpen} onOpenChange={setGroceryOpen} />
     </div>
   );

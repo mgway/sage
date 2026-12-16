@@ -67,7 +67,7 @@ Use the shared `DataTable` (`web/components/DataTable.tsx`) plus TanStack `Colum
 
 Two screens are deliberate exceptions:
 
-- The recipe list (`web/app/(app)/recipes/page.tsx`) has a card grid and a table, with the choice remembered in `localStorage` (`sage.recipeListView`). Search and tag filter sit above both views. Pass the already-filtered rows into `DataTable` with `showSearch={false}`.
+- The recipe list (`web/app/(app)/recipes/page.tsx`) has a card grid and a table, with the choice remembered in `localStorage` (`sage.recipeListView`). Search and tag filter sit above both views. Pass the already-filtered rows into `DataTable` with `showSearch={false}`. Opening a saved recipe goes to the read-only page (`/recipes/view/?id=`). Opening a draft goes to the editor. The table's Edit action always goes to the editor.
 - A grocery list (`web/app/(app)/grocery/list/page.tsx`) is a checklist with drag-and-drop, not a `DataTable`.
 
 ## Edit page shape

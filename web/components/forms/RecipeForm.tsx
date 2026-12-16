@@ -1,7 +1,7 @@
 'use client';
 
 import {zodResolver} from '@hookform/resolvers/zod';
-import {useRef} from 'react';
+import {useEffect, useRef, type KeyboardEvent} from 'react';
 import {useFieldArray, useForm, type Resolver} from 'react-hook-form';
 import {z} from 'zod';
 import {Button} from '@/components/ui/button';
@@ -78,6 +78,52 @@ export function RecipeForm({
   });
   const ingredients = useFieldArray({control: form.control, name: 'ingredients'});
   const steps = useFieldArray({control: form.control, name: 'steps'});
+  const pendingFocus = useRef<'ingredient' | 'step' | null>(null);
+
+  useEffect(() => {
+    const target = pendingFocus.current;
+    if (!target) {
+      return;
+    }
+    pendingFocus.current = null;
+    const selector = target === 'ingredient' ? '[data-ingredient-index]' : '[data-step-index]';
+    const fieldSelector = target === 'ingredient' ? 'input' : 'textarea';
+    const rows = document.querySelectorAll<HTMLElement>(selector);
+    rows[rows.length - 1]?.querySelector<HTMLElement>(fieldSelector)?.focus();
+  }, [ingredients.fields.length, steps.fields.length]);
+
+  function onFormKeyDown(event: KeyboardEvent<HTMLFormElement>) {
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || disabled) {
+      return;
+    }
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) {
+      return;
+    }
+    const ingredientRow = target.closest('[data-ingredient-index]');
+    if (ingredientRow && target instanceof HTMLInputElement) {
+      event.preventDefault();
+      const index = Number(ingredientRow.getAttribute('data-ingredient-index'));
+      if (index === ingredients.fields.length - 1) {
+        pendingFocus.current = 'ingredient';
+        ingredients.append(emptyIngredient);
+      }
+      return;
+    }
+    const stepRow = target.closest('[data-step-index]');
+    if (stepRow && target instanceof HTMLTextAreaElement) {
+      event.preventDefault();
+      const index = Number(stepRow.getAttribute('data-step-index'));
+      if (index === steps.fields.length - 1) {
+        pendingFocus.current = 'step';
+        steps.append({text: ''});
+      }
+      return;
+    }
+    if (target instanceof HTMLInputElement && target.type !== 'button' && target.type !== 'submit') {
+      event.preventDefault();
+    }
+  }
 
   async function handleSubmit(values: FormValues) {
     const action = actionRef.current;
@@ -125,7 +171,7 @@ export function RecipeForm({
   }
 
   return (
-    <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-8">
+    <form onSubmit={form.handleSubmit(handleSubmit)} onKeyDown={onFormKeyDown} className="space-y-8">
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2 md:col-span-2">
           <Label htmlFor="title">Title</Label>
@@ -161,7 +207,7 @@ export function RecipeForm({
         ) : null}
         <div className="space-y-3">
           {ingredients.fields.map((field, index) => (
-            <div key={field.id} className="grid gap-2 rounded-md border border-slate-200 bg-white p-3 md:grid-cols-[6rem_8rem_1fr_1fr_auto]">
+            <div key={field.id} data-ingredient-index={index} className="grid gap-2 rounded-md border border-slate-200 bg-white p-3 md:grid-cols-[6rem_8rem_1fr_1fr_auto]">
               <Input aria-label="Quantity" placeholder="Qty" disabled={disabled} {...form.register(`ingredients.${index}.quantity`)} />
               <Select
                 value={form.watch(`ingredients.${index}.unit`) || NO_UNIT}
@@ -195,7 +241,7 @@ export function RecipeForm({
         </div>
         <div className="space-y-3">
           {steps.fields.map((field, index) => (
-            <div key={field.id} className="flex gap-2">
+            <div key={field.id} data-step-index={index} className="flex gap-2">
               <Textarea aria-label={`Step ${index + 1}`} disabled={disabled} {...form.register(`steps.${index}.text`)} />
               <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => steps.remove(index)}>Remove</Button>
             </div>

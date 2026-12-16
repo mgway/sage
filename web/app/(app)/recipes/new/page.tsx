@@ -36,7 +36,6 @@ export default function NewRecipePage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">New recipe</h1>
-        <p className="text-sm text-slate-500">After you create it, you can add photos on the next screen.</p>
       </div>
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       <RecipeForm submitting={loading} onSubmit={onSubmit} />

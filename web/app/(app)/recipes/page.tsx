@@ -75,13 +75,18 @@ export default function RecipesPage() {
       cell: ({row}) => (
         <div className="flex justify-end gap-2">
           <Button asChild variant="outline" size="sm">
-            <Link href={`/recipes/edit?id=${encodeURIComponent(row.original.id)}`}>Edit</Link>
+            <Link href={recipeHref(row.original, true)}>Edit</Link>
           </Button>
           <Button variant="destructive" size="sm" onClick={() => setDeleteTarget(row.original)}>Delete</Button>
         </div>
       ),
     },
   ], []);
+
+  function recipeHref(recipe: RecipeSummary, edit = false): string {
+    const path = edit || recipe.draft ? '/recipes/edit' : '/recipes/view';
+    return `${path}?id=${encodeURIComponent(recipe.id)}`;
+  }
 
   function chooseView(next: 'cards' | 'table') {
     setView(next);
@@ -93,7 +98,6 @@ export default function RecipesPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Recipes</h1>
-          <p className="text-sm text-slate-500">Cards or a table. Drafts stay visible until you save or discard them.</p>
         </div>
         <div className="flex gap-2">
           <Button asChild variant="outline">
@@ -131,9 +135,9 @@ export default function RecipesPage() {
         filtered.length === 0 ? (
           <p className="text-sm text-slate-500">{loading ? 'Loading recipes...' : 'No recipes yet.'}</p>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
             {filtered.map((recipe) => (
-              <Link key={recipe.id} href={`/recipes/edit?id=${encodeURIComponent(recipe.id)}`} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+              <Link key={recipe.id} href={recipeHref(recipe)} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                 {recipe.coverPhotoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={recipe.coverThumbnailUrl || recipe.coverPhotoUrl} alt="" className="aspect-video w-full object-cover" />
@@ -158,7 +162,7 @@ export default function RecipesPage() {
           showSearch={false}
           isLoading={loading}
           emptyMessage="No recipes yet."
-          onRowClick={(recipe) => router.push(`/recipes/edit?id=${encodeURIComponent(recipe.id)}`)}
+          onRowClick={(recipe) => router.push(recipeHref(recipe))}
         />
       )}
       <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>

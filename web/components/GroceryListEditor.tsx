@@ -180,12 +180,22 @@ function SortableGroceryRow({
       <button type="button" className="cursor-grab px-1 text-slate-400" aria-label={`Reorder ${item.name}`} {...attributes} {...listeners}>
         <GripVertical className="h-4 w-4" />
       </button>
-      <input type="checkbox" checked={item.checked} aria-label={`Check ${item.name}`} onChange={(event) => onChecked(event.target.checked)} />
+      <input
+        type="checkbox"
+        checked={item.checked}
+        aria-label={`Check ${item.name}`}
+        className="size-6 shrink-0 accent-slate-900"
+        onChange={(event) => onChecked(event.target.checked)}
+      />
       <div className="min-w-0 flex-1">
-        <p className={item.checked ? 'text-slate-400 line-through' : 'text-slate-900'}>
+        <button
+          type="button"
+          className={`text-left ${item.checked ? 'text-slate-400 line-through' : 'text-slate-900'}`}
+          onClick={() => onChecked(!item.checked)}
+        >
           {amount ? <span className="mr-2 text-slate-500">{amount}</span> : null}
           {item.name}
-        </p>
+        </button>
         {item.note ? <p className="truncate text-sm text-slate-500">{item.note}</p> : null}
       </div>
       <Button type="button" variant="outline" size="sm" onClick={onEdit}>Edit</Button>

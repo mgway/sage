@@ -70,9 +70,6 @@ export default function ImportRecipePage() {
     <div className="mx-auto max-w-xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Import a recipe</h1>
-        <p className="text-sm text-slate-500">
-          Photograph a recipe card or article. Sage reads the photos into a draft you can review. Jpeg, png, and webp only.
-        </p>
       </div>
       <label className="block rounded-lg border border-dashed border-slate-300 bg-white p-6 text-sm">
         <span className="font-medium">Choose photos</span>

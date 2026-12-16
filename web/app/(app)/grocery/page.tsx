@@ -31,7 +31,6 @@ export default function GroceryListsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Grocery lists</h1>
-        <p className="text-sm text-slate-500">A space can keep more than one list. New spaces start with a list named Groceries.</p>
       </div>
       <form
         className="flex flex-wrap items-end gap-3"
@@ -54,9 +53,14 @@ export default function GroceryListsPage() {
       {loading ? <p className="text-sm text-slate-500">Loading lists...</p> : null}
       <ul className="grid gap-3">
         {lists.map((list) => (
-          <li key={list.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4">
-            <Link href={`/grocery/list?id=${encodeURIComponent(list.id)}`} className="font-medium hover:underline">{list.name}</Link>
-            <div className="flex gap-2">
+          <li key={list.id} className="relative flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4 hover:bg-slate-50">
+            <Link
+              href={`/grocery/list?id=${encodeURIComponent(list.id)}`}
+              className="absolute inset-0 rounded-lg"
+              aria-label={`Open ${list.name}`}
+            />
+            <span className="pointer-events-none relative font-medium">{list.name}</span>
+            <div className="relative z-10 flex gap-2">
               <Button type="button" variant="outline" size="sm" onClick={() => { setRenameTarget(list); setRenameValue(list.name); }}>Rename</Button>
               <Button type="button" variant="destructive" size="sm" onClick={() => setDeleteTarget(list)}>Delete</Button>
             </div>
