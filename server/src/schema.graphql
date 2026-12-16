@@ -88,6 +88,7 @@ type RecipePhoto {
     thumbnailUrl: String
     position: Int!
     tags: [String!]!
+    fileName: String
 }
 
 type Recipe {
@@ -167,6 +168,7 @@ input RecipeInput {
 
 input RecipeImportFileInput {
     contentType: String!
+    fileName: String
 }
 
 input GroceryItemInput {

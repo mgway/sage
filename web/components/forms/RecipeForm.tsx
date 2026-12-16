@@ -180,11 +180,13 @@ export function RecipeForm({
           {form.formState.errors.title ? <p className="text-sm text-red-600">{form.formState.errors.title.message}</p> : null}
         </div>
         <NumberField id="servings" label="Servings" disabled={disabled} register={form.register('servings')} />
-        <NumberField id="prepMinutes" label="Prep minutes" disabled={disabled} register={form.register('prepMinutes')} />
-        <NumberField id="cookMinutes" label="Cook minutes" disabled={disabled} register={form.register('cookMinutes')} />
         <div className="space-y-2">
           <Label htmlFor="tags">Tags</Label>
           <Input id="tags" disabled={disabled} placeholder="soup, weeknight" {...form.register('tags')} />
+        </div>
+        <div className="grid grid-cols-2 gap-4 md:col-span-2">
+          <NumberField id="prepMinutes" label="Prep minutes" disabled={disabled} register={form.register('prepMinutes')} />
+          <NumberField id="cookMinutes" label="Cook minutes" disabled={disabled} register={form.register('cookMinutes')} />
         </div>
         <div className="space-y-2 md:col-span-2">
           <Label htmlFor="source">Source</Label>

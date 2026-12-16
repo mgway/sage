@@ -7,9 +7,11 @@ import {useSearchParams} from 'next/navigation';
 import {Suspense, useState} from 'react';
 import {AddToGroceryDialog} from '@/components/AddToGroceryDialog';
 import {RecipeImage} from '@/components/RecipeImage';
+import {RecipeTags} from '@/components/RecipeTags';
 import {Button} from '@/components/ui/button';
 import {RECIPE_QUERY} from '@/lib/graphqlDocuments';
 import {ingredientLine} from '@/lib/ingredientLine';
+import {recipeDisplayPhotos} from '@/lib/recipePhoto';
 import {useSpace} from '@/lib/space';
 import type {Recipe} from '@/lib/types';
 
@@ -117,9 +119,17 @@ function RecipeViewContent() {
             )}
           </section>
         </div>
-        {recipe.notes ? <p className="mt-10 whitespace-pre-wrap text-sm leading-6 text-slate-600">{recipe.notes}</p> : null}
+        {recipe.notes ? (
+          <section className="mt-10">
+            <h2 className="font-serif text-2xl tracking-wide">Notes</h2>
+            <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-600">{recipe.notes}</p>
+          </section>
+        ) : null}
         {recipe.tags.length > 0 ? (
-          <p className="mt-6 text-sm text-slate-500">{recipe.tags.join(' · ')}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            <span className="text-sm text-slate-500">Tags:</span>
+            <RecipeTags tags={recipe.tags} />
+          </div>
         ) : null}
       </article>
       <AddToGroceryDialog spaceId={selectedSpaceId} recipe={recipe} open={groceryOpen} onOpenChange={setGroceryOpen} />
@@ -139,7 +149,7 @@ function TimeFact({label, minutes}: {label: string; minutes: number}) {
 }
 
 function RecipePhotos({recipe}: {recipe: Recipe}) {
-  const photos = [...recipe.photos].sort((left, right) => left.position - right.position);
+  const photos = recipeDisplayPhotos(recipe.photos);
   const [selectedId, setSelectedId] = useState(photos[0]?.id ?? '');
   const selected = photos.find((photo) => photo.id === selectedId) ?? photos[0];
   if (!selected) {

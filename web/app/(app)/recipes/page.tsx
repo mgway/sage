@@ -8,6 +8,7 @@ import {useRouter} from 'next/navigation';
 import {useEffect, useMemo, useState} from 'react';
 import {DataTable} from '@/components/DataTable';
 import {RecipeImage} from '@/components/RecipeImage';
+import {RecipeTags} from '@/components/RecipeTags';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog';
 import {Input} from '@/components/ui/input';
@@ -66,7 +67,11 @@ export default function RecipesPage() {
         </span>
       ),
     },
-    {header: 'Tags', accessorFn: (row) => row.tags.join(', ') || '—'},
+    {
+      header: 'Tags',
+      accessorFn: (row) => row.tags.join(', '),
+      cell: ({row}) => (row.original.tags.length > 0 ? <RecipeTags tags={row.original.tags} /> : '—'),
+    },
     {header: 'Prep', accessorFn: (row) => (row.prepMinutes ? `${row.prepMinutes} min` : '—')},
     {header: 'Cook', accessorFn: (row) => (row.cookMinutes ? `${row.cookMinutes} min` : '—')},
     {header: 'Servings', accessorFn: (row) => row.servings ?? '—'},
@@ -154,7 +159,7 @@ export default function RecipesPage() {
                     <h2 className="font-medium">{recipe.title}</h2>
                     {recipe.draft ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Draft</span> : null}
                   </div>
-                  <p className="text-sm text-slate-500">{recipe.tags.join(', ') || 'No tags'}</p>
+                  {recipe.tags.length > 0 ? <RecipeTags tags={recipe.tags} /> : <p className="text-sm text-slate-500">No tags</p>}
                 </div>
               </Link>
             ))}

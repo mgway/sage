@@ -138,6 +138,7 @@ const schema = {
             url: {type: String},
             position: {type: Number},
             tags: {type: Array, items: {type: String}},
+            fileName: {type: String},
             createdAt: {type: String},
             modifiedAt: {type: String},
             deletedAt: {type: String},

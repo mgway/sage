@@ -5,6 +5,7 @@ import sharp from 'sharp';
 import {Photos, Recipes} from './dynamoTable.js';
 import {nowIso} from './graphql/helpers.js';
 import {getS3Client, requireMediaUploadConfig} from './photoMedia.js';
+import {comparePhotosByFileName} from './photoFileName.js';
 import {extractJsonObject, mapExtractedRecipe} from './recipeImportParse.js';
 
 const bedrock = new BedrockRuntimeClient({});
@@ -108,7 +109,7 @@ async function loadJpegImages(spaceId: string, recipeId: string): Promise<Uint8A
     const config = requireMediaUploadConfig();
     const photos = (await Photos.find({spaceId, recipeId}))
         .filter((photo) => !photo.deletedAt && photo.url)
-        .sort((left, right) => (left.position ?? 0) - (right.position ?? 0));
+        .sort(comparePhotosByFileName);
     const images: Uint8Array[] = [];
     for (const photo of photos) {
         const key = objectKeyFromUrl(photo.url as string);

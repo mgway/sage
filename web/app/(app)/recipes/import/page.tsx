@@ -29,21 +29,22 @@ export default function ImportRecipePage() {
     setBusy(true);
     setError(null);
     try {
+      const ordered = [...files].sort((left, right) => left.name.localeCompare(right.name, undefined, {numeric: true, sensitivity: 'base'}));
       const {data} = await prepare({
         variables: {
           spaceId: selectedSpaceId,
-          files: files.map((file) => ({contentType: file.type})),
+          files: ordered.map((file) => ({contentType: file.type, fileName: file.name})),
         },
       });
       const prepared = data?.prepareRecipeImport;
       if (!prepared) {
         throw new Error('Could not start the import');
       }
-      if (prepared.uploads.length !== files.length) {
+      if (prepared.uploads.length !== ordered.length) {
         throw new Error('The upload did not match the selected photos');
       }
-      for (let index = 0; index < files.length; index += 1) {
-        const file = files[index];
+      for (let index = 0; index < ordered.length; index += 1) {
+        const file = ordered[index];
         const upload = prepared.uploads[index];
         if (!file || !upload) {
           continue;

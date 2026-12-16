@@ -12,6 +12,7 @@ import {
     tagPhotoRemoved,
     urlsForPhotoKey,
 } from './photoMedia.js';
+import {normalizeOriginalFileName} from './photoFileName.js';
 import {coverPhotoFrom, IMPORT_PHOTO_TAG} from './recipeCover.js';
 import {startRecipeImportJob} from './recipeImportStart.js';
 import {normalizeQuantity, normalizeUnit, type Unit} from './units.js';
@@ -107,7 +108,7 @@ export async function deleteRecipe(spaceId: string, id: string): Promise<boolean
 
 export async function prepareRecipeImport(
     spaceId: string,
-    files: {contentType: string}[],
+    files: {contentType: string; fileName?: string | null}[],
 ): Promise<{recipe: RecipeType; uploads: {photoId: string; uploadUrl: string; contentType: string}[]}> {
     if (files.length < 1 || files.length > MAX_IMPORT_PHOTOS) {
         throw new GraphQLError(`Choose between 1 and ${MAX_IMPORT_PHOTOS} photos`);
@@ -140,6 +141,7 @@ export async function prepareRecipeImport(
         const photoId = ulid();
         const key = recipePhotoOriginalKey(spaceId, recipe.id, photoId, ext);
         const urls = urlsForPhotoKey(media.publicBaseUrl, key);
+        const fileName = normalizeOriginalFileName(file.fileName);
         await Photos.create({
             id: photoId,
             spaceId,
@@ -147,6 +149,7 @@ export async function prepareRecipeImport(
             url: urls.originalUrl,
             position,
             tags: [IMPORT_PHOTO_TAG],
+            ...(fileName ? {fileName} : {}),
             createdAt: timestamp,
             modifiedAt: timestamp,
         });

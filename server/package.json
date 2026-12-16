@@ -7,7 +7,7 @@
     "compile": "tsc && cp src/schema.graphql dist/schema.graphql",
     "start": "npm run compile && node ./dist/local.js",
     "dev": "npm run start",
-    "test": "npm run compile && node --test dist/ingredientName.test.js dist/units.test.js dist/groceryMerge.test.js dist/recipeImportParse.test.js dist/recipeCover.test.js"
+    "test": "npm run compile && node --test dist/ingredientName.test.js dist/units.test.js dist/groceryMerge.test.js dist/recipeImportParse.test.js dist/recipeCover.test.js dist/photoFileName.test.js"
   },
   "dependencies": {
     "@apollo/server": "^5.5.0",

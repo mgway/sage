@@ -82,7 +82,7 @@ export const mutationResolvers = {
         },
         async prepareRecipeImport(
             _: unknown,
-            {spaceId, files}: SpaceId & {files: {contentType: string}[]},
+            {spaceId, files}: SpaceId & {files: {contentType: string; fileName?: string | null}[]},
             context: GraphQLContext,
         ) {
             await requireSpaceMember(context, spaceId);
