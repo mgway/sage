@@ -85,13 +85,26 @@ body {
 
 .recipe-print-card {
   page: card-sheet;
-  background-color: #fffdf8 !important;
-  color: #2a241f !important;
+  color-scheme: light;
+  --color-white: #fffdf8;
+  --color-slate-50: #f6f1e8;
+  --color-slate-100: #efe7da;
+  --color-slate-200: #e3d8c6;
+  --color-slate-300: #d0c2ab;
+  --color-slate-400: #a89882;
+  --color-slate-500: #7c6e5b;
+  --color-slate-600: #5c5144;
+  --color-slate-700: #453c33;
+  --color-slate-800: #342c26;
+  --color-slate-900: #2a241f;
+  --color-slate-950: #1c1814;
+  background-color: transparent !important;
+  color: #1c1814 !important;
+  -webkit-text-fill-color: #1c1814 !important;
 }
 
 .recipe-print-card * {
-  color: #2a241f !important;
-  border-color: #e3d8c6 !important;
+  -webkit-text-fill-color: currentColor !important;
 }
 
 @media print {

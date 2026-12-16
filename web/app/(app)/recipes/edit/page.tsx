@@ -3,7 +3,6 @@
 import {useMutation, useQuery} from '@apollo/client/react';
 import {useRouter, useSearchParams} from 'next/navigation';
 import {Suspense, useEffect, useRef, useState} from 'react';
-import {AddToGroceryDialog} from '@/components/AddToGroceryDialog';
 import {RecipePhotoSection} from '@/components/RecipePhotoSection';
 import {RecipeForm} from '@/components/forms/RecipeForm';
 import {Button} from '@/components/ui/button';
@@ -24,7 +23,6 @@ function EditRecipeContent() {
   const id = params.get('id');
   const router = useRouter();
   const {selectedSpaceId} = useSpace();
-  const [groceryOpen, setGroceryOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [formGeneration, setFormGeneration] = useState(0);
   const previousStatus = useRef<string | null | undefined>(undefined);
@@ -108,9 +106,18 @@ function EditRecipeContent() {
             <p className="text-sm text-red-600">{recipe.importError} You can fill the recipe in by hand.</p>
           ) : null}
         </div>
-        <Button type="button" variant="outline" onClick={() => setGroceryOpen(true)} disabled={recipe.ingredients.length === 0}>
-          Add to grocery list
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" form="recipe-form" data-action="publish" disabled={reading || saving}>
+            {recipe.draft ? 'Save recipe' : 'Save'}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push(recipe.draft ? '/recipes' : `/recipes/view?id=${encodeURIComponent(recipe.id)}`)}
+          >
+            Cancel
+          </Button>
+        </div>
       </div>
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       <RecipeForm
@@ -123,7 +130,6 @@ function EditRecipeContent() {
         onDiscard={recipe.draft ? discard : undefined}
       />
       <RecipePhotoSection spaceId={selectedSpaceId} recipeId={recipe.id} photos={recipe.photos} />
-      <AddToGroceryDialog spaceId={selectedSpaceId} recipe={recipe} open={groceryOpen} onOpenChange={setGroceryOpen} />
     </div>
   );
 }

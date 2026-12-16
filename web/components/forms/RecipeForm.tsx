@@ -1,6 +1,7 @@
 'use client';
 
 import {zodResolver} from '@hookform/resolvers/zod';
+import {Trash2} from 'lucide-react';
 import {useEffect, useRef, type KeyboardEvent} from 'react';
 import {useFieldArray, useForm, type Resolver} from 'react-hook-form';
 import {z} from 'zod';
@@ -52,7 +53,6 @@ export function RecipeForm({
   onSubmit: (values: RecipeWriteInput) => Promise<void>;
   onDiscard?: () => Promise<void>;
 }) {
-  const actionRef = useRef<'publish' | 'draft'>('publish');
   const form = useForm<FormValues>({
     resolver: zodResolver(schema) as Resolver<FormValues>,
     defaultValues: {
@@ -125,9 +125,10 @@ export function RecipeForm({
     }
   }
 
-  async function handleSubmit(values: FormValues) {
-    const action = actionRef.current;
-    actionRef.current = 'publish';
+  async function handleSubmit(values: FormValues, event?: {nativeEvent?: unknown}) {
+    const nativeEvent = event?.nativeEvent;
+    const submitter = nativeEvent instanceof SubmitEvent ? nativeEvent.submitter : null;
+    const action = submitter instanceof HTMLButtonElement && submitter.dataset.action === 'draft' ? 'draft' : 'publish';
     const ingredientRows = values.ingredients.filter((row) => row.name.trim() || row.quantity.trim() || row.note.trim() || (row.unit && row.unit !== NO_UNIT));
     const incomplete = ingredientRows.find((row) => !row.name.trim());
     if (incomplete) {
@@ -171,7 +172,7 @@ export function RecipeForm({
   }
 
   return (
-    <form onSubmit={form.handleSubmit(handleSubmit)} onKeyDown={onFormKeyDown} className="space-y-8">
+    <form id="recipe-form" onSubmit={form.handleSubmit(handleSubmit)} onKeyDown={onFormKeyDown} className="space-y-8">
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2 md:col-span-2">
           <Label htmlFor="title">Title</Label>
@@ -226,7 +227,9 @@ export function RecipeForm({
               </Select>
               <Input aria-label="Ingredient name" placeholder="Name" disabled={disabled} {...form.register(`ingredients.${index}.name`)} />
               <Input aria-label="Preparation note" placeholder="Preparation" disabled={disabled} {...form.register(`ingredients.${index}.note`)} />
-              <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => ingredients.remove(index)}>Remove</Button>
+              <Button type="button" variant="ghost" size="sm" className="px-2 text-red-700 hover:text-red-800" aria-label="Remove ingredient" disabled={disabled} onClick={() => ingredients.remove(index)}>
+                <Trash2 className="h-4 w-4" />
+              </Button>
             </div>
           ))}
         </div>
@@ -243,7 +246,9 @@ export function RecipeForm({
           {steps.fields.map((field, index) => (
             <div key={field.id} data-step-index={index} className="flex gap-2">
               <Textarea aria-label={`Step ${index + 1}`} disabled={disabled} {...form.register(`steps.${index}.text`)} />
-              <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => steps.remove(index)}>Remove</Button>
+              <Button type="button" variant="ghost" size="sm" className="px-2 text-red-700 hover:text-red-800" aria-label="Remove step" disabled={disabled} onClick={() => steps.remove(index)}>
+                <Trash2 className="h-4 w-4" />
+              </Button>
             </div>
           ))}
         </div>
@@ -252,11 +257,11 @@ export function RecipeForm({
       {form.formState.errors.servings ? <p className="text-sm text-red-600">{form.formState.errors.servings.message}</p> : null}
 
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={disabled || submitting} onClick={() => { actionRef.current = 'publish'; }}>
+        <Button type="submit" data-action="publish" disabled={disabled || submitting}>
           {draft ? 'Save recipe' : initialValue ? 'Save' : 'Create recipe'}
         </Button>
         {draft ? (
-          <Button type="submit" variant="outline" disabled={disabled || submitting} onClick={() => { actionRef.current = 'draft'; }}>
+          <Button type="submit" variant="outline" data-action="draft" disabled={disabled || submitting}>
             Save draft
           </Button>
         ) : null}

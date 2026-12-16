@@ -85,7 +85,7 @@ function RecipePrintContent() {
       </div>
       <article
         className={size === 'card'
-          ? 'recipe-print-card mx-auto flex h-[4in] w-[6in] flex-col overflow-hidden p-3 text-[11px] leading-snug shadow-sm'
+          ? 'recipe-print-card mx-auto flex h-[4in] w-[6in] flex-col overflow-hidden p-3 text-[11px] leading-snug'
           : 'recipe-print-letter mx-auto max-w-5xl bg-white px-5 py-8 shadow-sm sm:px-10 sm:py-12'}
       >
         <header className={size === 'card' ? 'border-b border-slate-200 pb-2' : 'border-b border-slate-200 pb-6'}>
