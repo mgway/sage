@@ -38,7 +38,7 @@ export function AppShell({children}: {children: React.ReactNode}) {
     <div className="min-h-screen bg-slate-50">
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col overflow-hidden border-r border-slate-200 bg-white p-4 md:flex">
         <Link href="/recipes" className="flex items-center gap-2 text-lg font-semibold text-slate-950">
-          <BookOpen className="h-5 w-5 text-sage-700" />
+          <SageMark />
           Sage
         </Link>
         <nav className="mt-8 grid min-h-0 flex-1 content-start gap-1 overflow-y-auto">
@@ -57,7 +57,7 @@ export function AppShell({children}: {children: React.ReactNode}) {
               <DialogContent className="left-0 top-0 h-full w-80 max-w-[85vw] translate-x-0 translate-y-0 content-start overflow-y-auto rounded-none border-y-0 border-l-0 p-4">
                 <DialogHeader>
                   <DialogTitle className="flex items-center gap-2 text-left">
-                    <BookOpen className="h-5 w-5 text-sage-700" />
+                    <SageMark />
                     Sage
                   </DialogTitle>
                 </DialogHeader>
@@ -70,7 +70,10 @@ export function AppShell({children}: {children: React.ReactNode}) {
                 </div>
               </DialogContent>
             </Dialog>
-            <span className="font-semibold">Sage</span>
+            <span className="flex items-center gap-2 font-semibold">
+              <SageMark />
+              Sage
+            </span>
           </div>
           <div className="hidden md:block" />
           <div className="flex items-center gap-2">
@@ -84,6 +87,13 @@ export function AppShell({children}: {children: React.ReactNode}) {
         <main className="p-4 md:p-8">{children}</main>
       </div>
     </div>
+  );
+}
+
+function SageMark() {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/icon-192.png" alt="" width={24} height={24} className="h-6 w-6" />
   );
 }
 
