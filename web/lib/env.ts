@@ -6,6 +6,7 @@ type PublicEnv = {
   NEXT_PUBLIC_REDIRECT_SIGN_IN: string;
   NEXT_PUBLIC_REDIRECT_SIGN_OUT: string;
   NEXT_PUBLIC_OAUTH_SCOPES: string;
+  NEXT_PUBLIC_GROCERY_EVENTS_HTTP_ENDPOINT: string;
 };
 
 // Next.js only inlines `process.env.NEXT_PUBLIC_*` when accessed via direct
@@ -19,6 +20,7 @@ export const env: PublicEnv = {
   NEXT_PUBLIC_REDIRECT_SIGN_IN: process.env.NEXT_PUBLIC_REDIRECT_SIGN_IN ?? 'http://localhost:3000/callback',
   NEXT_PUBLIC_REDIRECT_SIGN_OUT: process.env.NEXT_PUBLIC_REDIRECT_SIGN_OUT ?? 'http://localhost:3000/',
   NEXT_PUBLIC_OAUTH_SCOPES: process.env.NEXT_PUBLIC_OAUTH_SCOPES ?? 'openid,email,profile,sage-api/graphql',
+  NEXT_PUBLIC_GROCERY_EVENTS_HTTP_ENDPOINT: process.env.NEXT_PUBLIC_GROCERY_EVENTS_HTTP_ENDPOINT ?? '',
 };
 
 export const oauthScopes = env.NEXT_PUBLIC_OAUTH_SCOPES.split(',')

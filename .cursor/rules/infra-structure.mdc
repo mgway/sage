@@ -31,6 +31,7 @@ One stack class per file under `infra/lib/`. New stacks are constructed in `bin/
 - DynamoDB `AppTable` (pk/sk plus `gs1`–`gs5`)
 - Cognito user pool, hosted UI custom domain, web client
 - HTTP API `/{proxy+}` → GraphQL Lambda, custom domain `api.sage.<zone>`
+- AppSync Event API for grocery list change signals. Browsers subscribe with Cognito. The GraphQL Lambda publishes with IAM. A subscribe Lambda checks space membership. The signal is only the list id.
 - Private media bucket, CloudFront (`media.sage.<zone>`), thumbnail Lambda
 - Recipe import Lambda (Bedrock) and the post-confirmation Lambda
 
@@ -51,4 +52,4 @@ Production web is static.
 
 ## Outputs are a contract
 
-`deploy-static-prod.sh` selects these `CfnOutput` keys by name: `HttpApiUrl`, `UserPoolId`, `UserPoolWebClientId`, `UserPoolDomainBaseUrl`, `ResourceServerIdentifier`. Renaming an output requires updating that script in the same change. GraphQL URL is `${HttpApiUrl}/graphql`.
+`deploy-static-prod.sh` selects these `CfnOutput` keys by name: `HttpApiUrl`, `UserPoolId`, `UserPoolWebClientId`, `UserPoolDomainBaseUrl`, `ResourceServerIdentifier`. Renaming an output requires updating that script in the same change. GraphQL URL is `${HttpApiUrl}/graphql`. `GroceryEventsHttpEndpoint` is optional in that script and becomes `NEXT_PUBLIC_GROCERY_EVENTS_HTTP_ENDPOINT` when the output exists.

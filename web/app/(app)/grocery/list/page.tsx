@@ -7,6 +7,7 @@ import {useSearchParams} from 'next/navigation';
 import {Suspense, useState} from 'react';
 import {GroceryListEditor} from '@/components/GroceryListEditor';
 import {Button} from '@/components/ui/button';
+import {useGroceryListChanges, usePageVisible} from '@/lib/groceryEvents';
 import {GROCERY_LIST_QUERY} from '@/lib/graphqlDocuments';
 import {useSpace} from '@/lib/space';
 import type {GroceryList} from '@/lib/types';
@@ -23,12 +24,14 @@ function GroceryListContent() {
   const params = useSearchParams();
   const id = params.get('id');
   const {selectedSpaceId} = useSpace();
+  const visible = usePageVisible();
   const {data, loading, error, refetch} = useQuery<{groceryList: GroceryList | null}>(GROCERY_LIST_QUERY, {
     variables: {spaceId: selectedSpaceId ?? '', id: id ?? ''},
     skip: !selectedSpaceId || !id,
     fetchPolicy: 'cache-and-network',
-    pollInterval: 60_000,
+    pollInterval: visible ? 60_000 : 0,
   });
+  useGroceryListChanges(selectedSpaceId, id, visible, refetch);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const list = data?.groceryList;

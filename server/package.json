@@ -7,7 +7,7 @@
     "compile": "tsc && cp src/schema.graphql dist/schema.graphql",
     "start": "npm run compile && node ./dist/local.js",
     "dev": "npm run start",
-    "test": "npm run compile && node --test dist/ingredientName.test.js dist/units.test.js dist/groceryMerge.test.js dist/recipeImportParse.test.js dist/recipeCover.test.js dist/photoFileName.test.js dist/menu.test.js"
+    "test": "npm run compile && node --test dist/ingredientName.test.js dist/units.test.js dist/groceryMerge.test.js dist/recipeImportParse.test.js dist/recipeCover.test.js dist/photoFileName.test.js dist/menu.test.js dist/groceryChannel.test.js"
   },
   "dependencies": {
     "@apollo/server": "^5.5.0",
@@ -16,7 +16,10 @@
     "@aws-sdk/client-dynamodb": "^3.1041.0",
     "@aws-sdk/client-lambda": "^3.1041.0",
     "@aws-sdk/client-s3": "^3.1041.0",
+    "@aws-sdk/credential-provider-node": "^3.973.1",
     "@aws-sdk/s3-request-presigner": "^3.1041.0",
+    "@smithy/core": "^3.43.1",
+    "@smithy/signature-v4": "^5.7.6",
     "aws-jwt-verify": "^5.1.1",
     "dotenv": "^17.4.2",
     "dynamodb-onetable": "^2.7.7",

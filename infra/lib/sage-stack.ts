@@ -1,6 +1,7 @@
 import * as path from 'node:path';
 import * as cdk from 'aws-cdk-lib';
 import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
+import * as appsync from 'aws-cdk-lib/aws-appsync';
 import * as integrations from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
@@ -284,6 +285,53 @@ export class SageStack extends cdk.Stack {
             ],
         }));
 
+        const grocerySubscribeFn = new nodejs.NodejsFunction(this, 'GrocerySubscribeHandler', {
+            projectRoot: serverRoot,
+            depsLockFilePath: path.join(serverRoot, 'package-lock.json'),
+            runtime: lambda.Runtime.NODEJS_22_X,
+            entry: path.join(serverSrc, 'grocerySubscribe.ts'),
+            handler: 'handler',
+            timeout: cdk.Duration.seconds(10),
+            memorySize: 256,
+            environment: {
+                TABLE_NAME: table.tableName,
+                ENCRYPTION_KEY: encryptionKey,
+            },
+            bundling: {
+                format: nodejs.OutputFormat.CJS,
+                forceDockerBundling: false,
+            },
+        });
+        table.grantReadData(grocerySubscribeFn);
+
+        const groceryEventsApi = new appsync.EventApi(this, 'GroceryEventsApi', {
+            apiName: 'sage-grocery-events',
+            authorizationConfig: {
+                authProviders: [
+                    {
+                        authorizationType: appsync.AppSyncAuthorizationType.USER_POOL,
+                        cognitoConfig: {userPool},
+                    },
+                    {authorizationType: appsync.AppSyncAuthorizationType.IAM},
+                ],
+                connectionAuthModeTypes: [appsync.AppSyncAuthorizationType.USER_POOL],
+                defaultPublishAuthModeTypes: [appsync.AppSyncAuthorizationType.IAM],
+                defaultSubscribeAuthModeTypes: [appsync.AppSyncAuthorizationType.USER_POOL],
+            },
+        });
+        const grocerySubscribeSource = groceryEventsApi.addLambdaDataSource('GrocerySubscribeSource', grocerySubscribeFn);
+        groceryEventsApi.addChannelNamespace('grocery', {
+            channelNamespaceName: 'grocery',
+            authorizationConfig: {
+                publishAuthModeTypes: [appsync.AppSyncAuthorizationType.IAM],
+                subscribeAuthModeTypes: [appsync.AppSyncAuthorizationType.USER_POOL],
+            },
+            subscribeHandlerConfig: {
+                dataSource: grocerySubscribeSource,
+                direct: true,
+            },
+        });
+
         const graphqlFn = new nodejs.NodejsFunction(this, 'GraphqlHandler', {
             projectRoot: serverRoot,
             depsLockFilePath: path.join(serverRoot, 'package-lock.json'),
@@ -299,6 +347,7 @@ export class SageStack extends cdk.Stack {
                 MEDIA_BUCKET_NAME: mediaBucket.bucketName,
                 MEDIA_PUBLIC_BASE_URL: mediaPublicBaseUrl,
                 RECIPE_IMPORT_FUNCTION_NAME: importFn.functionName,
+                GROCERY_EVENTS_HTTP_ENDPOINT: `https://${groceryEventsApi.httpDns}/event`,
             },
             bundling: {
                 format: nodejs.OutputFormat.CJS,
@@ -318,6 +367,7 @@ export class SageStack extends cdk.Stack {
             },
         });
         table.grantReadWriteData(graphqlFn);
+        groceryEventsApi.grantPublish(graphqlFn);
         importFn.grantInvoke(graphqlFn);
         graphqlFn.addToRolePolicy(new iam.PolicyStatement({
             sid: 'RecipeMediaPresignAndConfirm',
@@ -412,6 +462,10 @@ export class SageStack extends cdk.Stack {
         new cdk.CfnOutput(this, 'UserPoolWebClientId', {
             value: webClient.userPoolClientId,
             description: 'Cognito user pool app client id for interactive users',
+        });
+        new cdk.CfnOutput(this, 'GroceryEventsHttpEndpoint', {
+            value: `https://${groceryEventsApi.httpDns}/event`,
+            description: 'AppSync Events HTTP endpoint for grocery list change signals',
         });
     }
 }

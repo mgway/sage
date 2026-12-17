@@ -1,6 +1,7 @@
 import {GraphQLError} from 'graphql';
 import {ulid} from 'ulid';
 import {GroceryItems, GroceryLists, type GroceryItemType, type GroceryListType} from './dynamoTable.js';
+import {publishGroceryListChanged} from './groceryEvents.js';
 import {applyIncomingItems, groceryLineChanges, type GroceryLine, type IncomingGroceryItem} from './groceryMerge.js';
 import {activeOnly, activeOrNull, cleanName, nowIso} from './graphql/helpers.js';
 import {isUnit, normalizeQuantity, normalizeUnit, type Unit} from './units.js';
@@ -27,6 +28,7 @@ export async function renameGroceryList(spaceId: string, listId: string, name: s
     if (!updated) {
         throw new GraphQLError('Grocery list not found');
     }
+    await publishGroceryListChanged(spaceId, listId);
     return updated;
 }
 
@@ -44,6 +46,7 @@ export async function deleteGroceryList(spaceId: string, listId: string): Promis
             modifiedAt: timestamp,
         });
     }
+    await publishGroceryListChanged(spaceId, listId);
     return true;
 }
 
@@ -90,6 +93,7 @@ export async function addGroceryItems(
             modifiedAt: timestamp,
         });
     }
+    await publishGroceryListChanged(spaceId, listId);
     return list;
 }
 
@@ -126,6 +130,7 @@ export async function modifyGroceryItem(
     if (!updated) {
         throw new GraphQLError('Grocery item not found');
     }
+    await publishGroceryListChanged(spaceId, listId);
     return updated;
 }
 
@@ -137,6 +142,7 @@ export async function deleteGroceryItem(spaceId: string, listId: string, itemId:
     }
     const timestamp = nowIso();
     await GroceryItems.update({spaceId, listId, id: itemId, deletedAt: timestamp, modifiedAt: timestamp});
+    await publishGroceryListChanged(spaceId, listId);
     return true;
 }
 
@@ -157,6 +163,7 @@ export async function clearCheckedGroceryItems(spaceId: string, listId: string):
         }
         await GroceryItems.update({spaceId, listId, id: item.id, position, modifiedAt: timestamp});
     }
+    await publishGroceryListChanged(spaceId, listId);
     return list;
 }
 
@@ -174,6 +181,7 @@ export async function reorderGroceryItems(spaceId: string, listId: string, itemI
     for (let position = 0; position < itemIds.length; position += 1) {
         await GroceryItems.update({spaceId, listId, id: itemIds[position], position, modifiedAt: timestamp});
     }
+    await publishGroceryListChanged(spaceId, listId);
     return list;
 }
 

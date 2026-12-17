@@ -47,6 +47,11 @@ export NEXT_PUBLIC_REDIRECT_SIGN_IN="${SAGE_WEB_ORIGIN%/}/callback"
 export NEXT_PUBLIC_REDIRECT_SIGN_OUT="${SAGE_WEB_ORIGIN%/}/"
 export NEXT_PUBLIC_OAUTH_SCOPES="openid,email,profile,${RESOURCE_SERVER_ID}/graphql"
 
+GROCERY_EVENTS_HTTP_ENDPOINT="$(echo "$stack_json" | jq -r '.Stacks[0].Outputs[]? | select(.OutputKey == "GroceryEventsHttpEndpoint") | .OutputValue')"
+if [[ -n "$GROCERY_EVENTS_HTTP_ENDPOINT" && "$GROCERY_EVENTS_HTTP_ENDPOINT" != "null" ]]; then
+  export NEXT_PUBLIC_GROCERY_EVENTS_HTTP_ENDPOINT="$GROCERY_EVENTS_HTTP_ENDPOINT"
+fi
+
 if [[ -n "$EXTRA_ENV_FILE" ]]; then
   if [[ ! -f "$EXTRA_ENV_FILE" ]]; then
     echo "Override env file not found: $EXTRA_ENV_FILE" >&2
