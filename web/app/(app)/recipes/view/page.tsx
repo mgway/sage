@@ -93,7 +93,7 @@ function RecipeViewContent() {
         </header>
         <RecipePhotos recipe={recipe} />
         <div className="mt-8 grid items-start gap-8 md:grid-cols-2 md:gap-0">
-          <section className="rounded-3xl bg-slate-100 px-6 py-7 md:mr-8">
+          <section className="ingredient-panel rounded-3xl bg-slate-100 px-6 py-7 md:mr-8">
             <h2 className="text-center font-serif text-2xl tracking-wide">Ingredients</h2>
             {ingredients.length === 0 ? (
               <p className="mt-6 text-center text-sm text-slate-500">No ingredients yet.</p>

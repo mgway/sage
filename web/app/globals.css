@@ -67,6 +67,10 @@ body {
   html.dark .bg-white {
     background-color: #26211c;
   }
+
+  html.dark .ingredient-panel {
+    background-color: var(--color-slate-300);
+  }
 }
 
 @page letter-sheet {
