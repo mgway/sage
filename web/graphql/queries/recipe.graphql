@@ -13,7 +13,7 @@ query Recipe($spaceId: ID!, $id: ID!) {
     importError
     coverPhotoUrl
     coverThumbnailUrl
-    ingredients { id quantity unit name note position }
+    ingredients { id quantity unit name note position section }
     steps { id text position }
     photos { id url thumbnailUrl position tags }
   }

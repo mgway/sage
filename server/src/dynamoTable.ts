@@ -106,6 +106,7 @@ const schema = {
                         name: {type: String, required: true},
                         note: {type: String},
                         position: {type: Number, required: true},
+                        section: {type: Boolean},
                     },
                 },
             },

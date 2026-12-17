@@ -49,6 +49,7 @@ function RecipeViewContent() {
   }
 
   const ingredients = [...recipe.ingredients].sort((left, right) => left.position - right.position);
+  const groceryItems = ingredients.filter((ingredient) => !ingredient.section);
   const steps = [...recipe.steps].sort((left, right) => left.position - right.position);
 
   return (
@@ -57,7 +58,7 @@ function RecipeViewContent() {
         <Link href="/recipes" className="text-sm text-slate-500 hover:underline">All recipes</Link>
         <div className="flex flex-wrap items-center gap-2">
           <AddToMenuButton spaceId={selectedSpaceId} recipeId={recipe.id} title={recipe.title} appearance="labeled" />
-          <Button type="button" variant="outline" disabled={ingredients.length === 0} onClick={() => setGroceryOpen(true)}>
+          <Button type="button" variant="outline" disabled={groceryItems.length === 0} onClick={() => setGroceryOpen(true)}>
             Add to grocery list
           </Button>
           <Button asChild variant="outline">
@@ -99,8 +100,13 @@ function RecipeViewContent() {
               <p className="mt-6 text-center text-sm text-slate-500">No ingredients yet.</p>
             ) : (
               <ul className="mt-6 space-y-2.5 text-[15px] leading-6 text-slate-800">
-                {ingredients.map((ingredient) => (
-                  <li key={ingredient.id}>{ingredientLine(ingredient)}</li>
+                {ingredients.map((ingredient, index) => (
+                  <li
+                    key={ingredient.id}
+                    className={ingredient.section ? `font-semibold ${index > 0 ? 'pt-3' : ''}` : undefined}
+                  >
+                    {ingredient.section ? ingredient.name : ingredientLine(ingredient)}
+                  </li>
                 ))}
               </ul>
             )}
@@ -136,7 +142,7 @@ function RecipeViewContent() {
       </article>
       <AddToGroceryDialog
         spaceId={selectedSpaceId}
-        items={recipe.ingredients}
+        items={groceryItems}
         description={`Quantities are added as written${recipe.servings ? ` (serves ${recipe.servings})` : ''}. Preparation notes stay on the recipe. Basic ingredients start unchecked.`}
         open={groceryOpen}
         onOpenChange={setGroceryOpen}

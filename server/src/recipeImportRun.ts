@@ -82,6 +82,7 @@ export async function runRecipeImport(spaceId: string, recipeId: string): Promis
                 name: ingredient.name,
                 note: ingredient.note,
                 position,
+                section: false,
             })),
             steps: parsed.steps.map((step, position) => ({
                 id: ulid(),

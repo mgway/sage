@@ -28,6 +28,11 @@ type WithSpace = {spaceId: string};
 type Step = {position?: number | null; text?: string | null};
 
 export const fieldResolvers = {
+    RecipeIngredient: {
+        section(parent: {section?: boolean | null}) {
+            return Boolean(parent.section);
+        },
+    },
     RecipePhoto: {
         thumbnailUrl(parent: {url?: string | null}) {
             if (!parent.url) {

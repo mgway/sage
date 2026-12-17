@@ -5,10 +5,12 @@ import {combineMenuIngredients} from './menuIngredients.js';
 test('combineMenuIngredients sums matching names and compatible units', () => {
     const lines = combineMenuIngredients([
         [
+            {name: 'For the cake', section: true},
             {name: 'onion', quantity: '1', unit: 'CUP'},
             {name: 'salt', quantity: null, unit: null},
         ],
         [
+            {name: 'Frosting', section: true},
             {name: 'onions', quantity: '8', unit: 'TBSP'},
             {name: 'Salt', quantity: null, unit: null},
             {name: 'butter', quantity: '2', unit: 'TBSP'},

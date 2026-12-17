@@ -17,6 +17,7 @@ export type RecipeIngredient = {
   name: string;
   note?: string | null;
   position: number;
+  section?: boolean;
 };
 
 export type RecipeStep = {
@@ -80,6 +81,7 @@ export type RecipeWriteInput = {
     unit: string | null;
     name: string;
     note: string | null;
+    section: boolean;
   }>;
   steps: Array<{text: string}>;
   draft: boolean;

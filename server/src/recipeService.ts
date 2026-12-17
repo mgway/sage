@@ -26,6 +26,7 @@ export type IngredientWrite = {
     unit?: string | null;
     name: string;
     note?: string | null;
+    section?: boolean | null;
 };
 
 export type StepWrite = {
@@ -369,7 +370,18 @@ function normalizeTags(tags: string[]): string[] {
 
 function normalizeIngredients(ingredients: IngredientWrite[]) {
     return ingredients.map((ingredient, position) => {
-        const name = cleanName(ingredient.name, 'Ingredient name');
+        const name = cleanName(ingredient.name, ingredient.section ? 'Section name' : 'Ingredient name');
+        if (ingredient.section) {
+            return {
+                id: ingredient.id?.trim() || ulid(),
+                quantity: null,
+                unit: null,
+                name,
+                note: null,
+                position,
+                section: true,
+            };
+        }
         let quantity: string | null = null;
         let unit: Unit | null = null;
         try {
@@ -385,6 +397,7 @@ function normalizeIngredients(ingredients: IngredientWrite[]) {
             name,
             note: optionalText(ingredient.note),
             position,
+            section: false,
         };
     });
 }

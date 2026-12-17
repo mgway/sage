@@ -14,7 +14,7 @@ const RECIPE_FIELDS = `
   importError
   coverPhotoUrl
   coverThumbnailUrl
-  ingredients { id quantity unit name note position }
+  ingredients { id quantity unit name note position section }
   steps { id text position }
   photos { id url thumbnailUrl position tags }
 `;
@@ -86,7 +86,7 @@ export const MENU_QUERY = gql`
         importStatus
         coverPhotoUrl
         coverThumbnailUrl
-        ingredients { id quantity unit name note position }
+        ingredients { id quantity unit name note position section }
       }
       ingredients { id name quantity unit }
     }

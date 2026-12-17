@@ -77,6 +77,7 @@ type RecipeIngredient {
     name: String!
     note: String
     position: Int!
+    section: Boolean!
 }
 
 type RecipeStep {
@@ -161,6 +162,7 @@ input RecipeIngredientInput {
     unit: Unit
     name: String!
     note: String
+    section: Boolean
 }
 
 input RecipeStepInput {

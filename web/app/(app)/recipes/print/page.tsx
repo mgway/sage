@@ -107,8 +107,17 @@ function RecipePrintContent() {
           <section className={size === 'card' ? 'min-w-0' : 'ingredient-panel rounded-3xl bg-slate-100 px-6 py-7 md:mr-8'}>
             <h2 className={size === 'card' ? 'font-serif text-sm' : 'text-center font-serif text-2xl tracking-wide'}>Ingredients</h2>
             <ul className={size === 'card' ? 'mt-1 space-y-1' : 'mt-6 space-y-2.5 text-[15px] leading-6'}>
-              {ingredients.map((ingredient) => (
-                <li key={ingredient.id}>{ingredientLine(ingredient)}</li>
+              {ingredients.map((ingredient, index) => (
+                <li
+                  key={ingredient.id}
+                  className={ingredient.section
+                    ? size === 'card'
+                      ? `font-semibold ${index > 0 ? 'pt-1' : ''}`
+                      : `font-semibold ${index > 0 ? 'pt-3' : ''}`
+                    : undefined}
+                >
+                  {ingredient.section ? ingredient.name : ingredientLine(ingredient)}
+                </li>
               ))}
             </ul>
           </section>
