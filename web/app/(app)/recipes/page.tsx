@@ -112,7 +112,7 @@ export default function RecipesPage() {
         </div>
         <div className="flex gap-2">
           <Button asChild variant="outline">
-            <Link href="/recipes/import">Import photo</Link>
+            <Link href="/recipes/import">Import recipe</Link>
           </Button>
           <Button asChild>
             <Link href="/recipes/new">New recipe</Link>
