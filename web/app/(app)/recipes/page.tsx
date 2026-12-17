@@ -2,7 +2,7 @@
 
 import {useMutation, useQuery} from '@apollo/client/react';
 import type {ColumnDef} from '@tanstack/react-table';
-import {LayoutGrid, Table2} from 'lucide-react';
+import {LayoutGrid, Table2, Tags} from 'lucide-react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect, useMemo, useState} from 'react';
@@ -19,6 +19,9 @@ import {useSpace} from '@/lib/space';
 import type {RecipeSummary} from '@/lib/types';
 
 const VIEW_KEY = 'sage.recipeListView';
+const UNTAGGED = 'Untagged';
+
+type ListView = 'cards' | 'byTag' | 'table';
 
 export default function RecipesPage() {
   const router = useRouter();
@@ -30,14 +33,14 @@ export default function RecipesPage() {
   const [deleteRecipe] = useMutation(DELETE_RECIPE_MUTATION, {
     refetchQueries: selectedSpaceId ? [{query: RECIPES_QUERY, variables: {spaceId: selectedSpaceId}}] : [],
   });
-  const [view, setView] = useState<'cards' | 'table'>('cards');
+  const [view, setView] = useState<ListView>('cards');
   const [search, setSearch] = useState('');
   const [tag, setTag] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<RecipeSummary | null>(null);
 
   useEffect(() => {
     const stored = localStorage.getItem(VIEW_KEY);
-    if (stored === 'cards' || stored === 'table') {
+    if (stored === 'cards' || stored === 'byTag' || stored === 'table') {
       setView(stored);
     }
   }, []);
@@ -57,6 +60,28 @@ export default function RecipesPage() {
     const matchesTag = !tag || recipe.tags.some((recipeTag) => recipeTag.toLowerCase() === tag.toLowerCase());
     return matchesSearch && matchesTag;
   });
+  const tagSections = useMemo(() => {
+    const byTag = new Map<string, RecipeSummary[]>();
+    const untagged: RecipeSummary[] = [];
+    for (const recipe of filtered) {
+      if (recipe.tags.length === 0) {
+        untagged.push(recipe);
+        continue;
+      }
+      for (const recipeTag of recipe.tags) {
+        const list = byTag.get(recipeTag) ?? [];
+        list.push(recipe);
+        byTag.set(recipeTag, list);
+      }
+    }
+    const sections = [...byTag.entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([sectionTag, sectionRecipes]) => ({tag: sectionTag, recipes: sectionRecipes}));
+    if (untagged.length > 0) {
+      sections.push({tag: UNTAGGED, recipes: untagged});
+    }
+    return sections;
+  }, [filtered]);
 
   const columns = useMemo<ColumnDef<RecipeSummary>[]>(() => [
     {
@@ -99,7 +124,7 @@ export default function RecipesPage() {
     return `${path}?id=${encodeURIComponent(recipe.id)}`;
   }
 
-  function chooseView(next: 'cards' | 'table') {
+  function chooseView(next: ListView) {
     setView(next);
     localStorage.setItem(VIEW_KEY, next);
   }
@@ -136,6 +161,9 @@ export default function RecipesPage() {
           <Button type="button" variant={view === 'cards' ? 'default' : 'outline'} size="sm" onClick={() => chooseView('cards')} aria-label="Card view">
             <LayoutGrid className="h-4 w-4" />
           </Button>
+          <Button type="button" variant={view === 'byTag' ? 'default' : 'outline'} size="sm" onClick={() => chooseView('byTag')} aria-label="Group by tag">
+            <Tags className="h-4 w-4" />
+          </Button>
           <Button type="button" variant={view === 'table' ? 'default' : 'outline'} size="sm" onClick={() => chooseView('table')} aria-label="Table view">
             <Table2 className="h-4 w-4" />
           </Button>
@@ -148,30 +176,29 @@ export default function RecipesPage() {
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
             {filtered.map((recipe) => (
-              <div key={recipe.id} className="relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <Link href={recipeHref(recipe)} className="block">
-                  {recipe.coverPhotoUrl ? (
-                    <RecipeImage
-                      src={recipe.coverThumbnailUrl || recipe.coverPhotoUrl}
-                      fallback={recipe.coverPhotoUrl}
-                      alt=""
-                      className="aspect-video w-full object-cover"
+              <RecipeCard key={recipe.id} recipe={recipe} href={recipeHref(recipe)} spaceId={selectedSpaceId} />
+            ))}
+          </div>
+        )
+      ) : view === 'byTag' ? (
+        filtered.length === 0 ? (
+          <p className="text-sm text-slate-500">{loading ? 'Loading recipes...' : 'No recipes yet.'}</p>
+        ) : (
+          <div className="space-y-8">
+            {tagSections.map((section) => (
+              <section key={section.tag} className="space-y-3">
+                <h2 className="text-lg font-semibold">{section.tag}</h2>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+                  {section.recipes.map((recipe) => (
+                    <RecipeCard
+                      key={`${section.tag}:${recipe.id}`}
+                      recipe={recipe}
+                      href={recipeHref(recipe)}
+                      spaceId={selectedSpaceId}
                     />
-                  ) : (
-                    <NoPhoto />
-                  )}
-                  <div className="space-y-2 p-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <h2 className="font-medium">{recipe.title}</h2>
-                      {recipe.draft ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Draft</span> : null}
-                    </div>
-                    {recipe.tags.length > 0 ? <RecipeTags tags={recipe.tags} /> : <p className="text-sm text-slate-500">No tags</p>}
-                  </div>
-                </Link>
-                {selectedSpaceId ? (
-                  <AddToMenuButton spaceId={selectedSpaceId} recipeId={recipe.id} title={recipe.title} appearance="overlay" />
-                ) : null}
-              </div>
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
         )
@@ -211,6 +238,43 @@ export default function RecipesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function RecipeCard({
+  recipe,
+  href,
+  spaceId,
+}: {
+  recipe: RecipeSummary;
+  href: string;
+  spaceId: string | null;
+}) {
+  return (
+    <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <Link href={href} className="block">
+        {recipe.coverPhotoUrl ? (
+          <RecipeImage
+            src={recipe.coverThumbnailUrl || recipe.coverPhotoUrl}
+            fallback={recipe.coverPhotoUrl}
+            alt=""
+            className="aspect-video w-full object-cover"
+          />
+        ) : (
+          <NoPhoto />
+        )}
+        <div className="space-y-2 p-4">
+          <div className="flex items-start justify-between gap-2">
+            <h2 className="font-medium">{recipe.title}</h2>
+            {recipe.draft ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Draft</span> : null}
+          </div>
+          {recipe.tags.length > 0 ? <RecipeTags tags={recipe.tags} /> : <p className="text-sm text-slate-500">No tags</p>}
+        </div>
+      </Link>
+      {spaceId ? (
+        <AddToMenuButton spaceId={spaceId} recipeId={recipe.id} title={recipe.title} appearance="overlay" />
+      ) : null}
     </div>
   );
 }
