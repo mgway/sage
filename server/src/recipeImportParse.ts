@@ -191,24 +191,77 @@ function asSteps(value: unknown): string[] {
     return value.map((step) => cleanText(step)).filter((step): step is string => Boolean(step));
 }
 
+const SUGGESTED_TAGS = suggestedTags();
+
 function asTags(value: unknown): string[] {
     if (!Array.isArray(value)) {
         return [];
     }
-    const tags: string[] = [];
-    const seen = new Set<string>();
+    let cuisine: string | null = null;
+    let course: string | null = null;
     for (const entry of value) {
         const tag = cleanText(entry);
-        if (!tag) {
+        const match = tag ? SUGGESTED_TAGS.get(tagKey(tag)) : undefined;
+        if (!match) {
             continue;
         }
-        const key = tag.toLowerCase();
-        if (seen.has(key)) {
-            continue;
+        if (match.kind === 'cuisine' && !cuisine) {
+            cuisine = match.label;
         }
-        seen.add(key);
-        tags.push(tag);
+        if (match.kind === 'course' && !course) {
+            course = match.label;
+        }
     }
+    return [cuisine, course].filter((tag): tag is string => Boolean(tag));
+}
+
+function tagKey(value: string): string {
+    return value.normalize('NFD').replace(/\p{M}/gu, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim()
+        .replace(/\s+/g, ' ')
+        .replace(/ (cuisine|food)$/, '');
+}
+
+function suggestedTags(): Map<string, {kind: 'cuisine' | 'course'; label: string}> {
+    const tags = new Map<string, {kind: 'cuisine' | 'course'; label: string}>();
+    const add = (kind: 'cuisine' | 'course', label: string, aliases: string[]) => {
+        for (const alias of [label, ...aliases]) {
+            tags.set(tagKey(alias), {kind, label});
+        }
+    };
+    add('cuisine', 'italian', ['Italy']);
+    add('cuisine', 'american', []);
+    add('cuisine', 'mediterranean', []);
+    add('cuisine', 'mexican', ['Mexico']);
+    add('cuisine', 'french', ['France']);
+    add('cuisine', 'indian', ['India']);
+    add('cuisine', 'chinese', ['China']);
+    add('cuisine', 'japanese', ['Japan']);
+    add('cuisine', 'thai', ['Thailand']);
+    add('cuisine', 'greek', ['Greece']);
+    add('cuisine', 'middle eastern', ['Mideast']);
+    add('cuisine', 'korean', ['Korea']);
+    add('cuisine', 'vietnamese', ['Vietnam']);
+    add('cuisine', 'spanish', ['Spain']);
+    add('cuisine', 'tex-mex', ['Texmex', 'Tex-Mex']);
+    add('cuisine', 'cajun', ['Creole']);
+    add('cuisine', 'southern', []);
+    add('cuisine', 'caribbean', []);
+    add('cuisine', 'moroccan', ['Morocco']);
+    add('cuisine', 'ethiopian', ['Ethiopia']);
+    add('cuisine', 'turkish', ['Turkey']);
+    add('cuisine', 'lebanese', ['Lebanon']);
+    add('course', 'main', ['Main course', 'Entree', 'Entrée', 'Dinner']);
+    add('course', 'appetizer', ['Starter', 'Starters', "Hors d'oeuvre"]);
+    add('course', 'side', ['Side dish', 'Sides']);
+    add('course', 'dessert', ['Desserts', 'Sweet']);
+    add('course', 'salad', []);
+    add('course', 'soup', []);
+    add('course', 'breakfast', ['Brunch']);
+    add('course', 'snack', []);
+    add('course', 'drink', ['Beverage', 'Cocktail']);
     return tags;
 }
 

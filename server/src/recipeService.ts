@@ -357,15 +357,11 @@ function normalizeTags(tags: string[]): string[] {
     const result: string[] = [];
     const seen = new Set<string>();
     for (const tag of tags) {
-        const trimmed = tag.trim().replace(/\s+/g, ' ');
-        if (!trimmed) {
+        const trimmed = tag.trim().replace(/\s+/g, ' ').toLowerCase();
+        if (!trimmed || seen.has(trimmed)) {
             continue;
         }
-        const key = trimmed.toLowerCase();
-        if (seen.has(key)) {
-            continue;
-        }
-        seen.add(key);
+        seen.add(trimmed);
         result.push(trimmed);
     }
     return result;

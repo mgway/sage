@@ -163,7 +163,7 @@ export function RecipeForm({
       cookMinutes,
       notes: values.notes.trim() || null,
       source: values.source.trim() || null,
-      tags: values.tags.split(',').map((tag) => tag.trim()).filter(Boolean),
+      tags: values.tags.split(',').map((tag) => tag.trim().toLowerCase()).filter(Boolean),
       ingredients: parsedIngredients,
       steps: values.steps.map((step) => step.text.trim()).filter(Boolean).map((text) => ({text})),
       draft: action === 'draft',

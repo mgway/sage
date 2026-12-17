@@ -16,7 +16,7 @@ describe('recipe import parse', () => {
             cookMinutes: 0,
             notes: 'Family recipe',
             source: 'Card box',
-            tags: ['Soup', 'soup', ' Weeknight '],
+            tags: ['Italian cuisine', 'soup', ' Weeknight ', 'entree'],
             ingredients: [
                 {quantity: '1/2', unit: 'cup', name: 'onion', note: 'diced'},
                 {quantity: '1 1/2', unit: 'tsp', name: 'salt'},
@@ -30,7 +30,7 @@ describe('recipe import parse', () => {
         assert.equal(recipe.servings, 4);
         assert.equal(recipe.prepMinutes, 10);
         assert.equal(recipe.cookMinutes, null);
-        assert.deepEqual(recipe.tags, ['Soup', 'Weeknight']);
+        assert.deepEqual(recipe.tags, ['italian', 'soup']);
         assert.deepEqual(recipe.ingredients[0], {quantity: '0.5', unit: 'CUP', name: 'onion', note: 'diced'});
         assert.equal(recipe.ingredients[1]?.quantity, '1.5');
         assert.equal(recipe.ingredients[1]?.unit, 'TSP');
@@ -41,5 +41,13 @@ describe('recipe import parse', () => {
         assert.match(recipe.ingredients[3]?.note ?? '', /handfuls/);
         assert.equal(recipe.ingredients[4]?.quantity, null);
         assert.deepEqual(recipe.steps, ['Simmer', 'Serve']);
+    });
+
+    it('keeps one cuisine and one course from suggested tags', () => {
+        const recipe = mapExtractedRecipe({
+            title: 'Hummus',
+            tags: ['middle eastern', 'side dish', 'easy', "hors d'oeuvre"],
+        });
+        assert.deepEqual(recipe.tags, ['middle eastern', 'side']);
     });
 });
