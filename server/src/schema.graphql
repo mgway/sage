@@ -10,6 +10,9 @@ enum Unit {
     TSP
     TBSP
     CUP
+    PT
+    QT
+    GAL
     FL_OZ
     ML
     L

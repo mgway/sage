@@ -22,7 +22,7 @@ Return only JSON with this shape:
   "ingredients": [{"quantity": string | null, "unit": string | null, "name": string, "note": string | null}],
   "steps": string[]
 }
-Units must be one of TSP, TBSP, CUP, FL_OZ, ML, L, OZ, LB, G, KG, PINCH, DASH, CLOVE, CAN, BUNCH, SLICE, PIECE, PACKAGE, or null.
+Units must be one of TSP, TBSP, CUP, PT, QT, GAL, FL_OZ, ML, L, OZ, LB, G, KG, PINCH, DASH, CLOVE, CAN, BUNCH, SLICE, PIECE, PACKAGE, or null.
 quantity is one number as a string, such as "0.5" or "2". If the amount is a range, "to taste", or not a number, set quantity to null and keep the original wording in note.
 The ingredient name does not include the preparation. Put words such as "diced" in note.
 Use only what is visible in the photos.`;

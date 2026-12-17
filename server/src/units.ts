@@ -2,6 +2,9 @@ export const UNITS = [
     'TSP',
     'TBSP',
     'CUP',
+    'PT',
+    'QT',
+    'GAL',
     'FL_OZ',
     'ML',
     'L',
@@ -23,7 +26,7 @@ export type Unit = (typeof UNITS)[number];
 
 const UNIT_SET = new Set<string>(UNITS);
 
-const VOLUME = new Set<Unit>(['TSP', 'TBSP', 'CUP', 'FL_OZ', 'ML', 'L']);
+const VOLUME = new Set<Unit>(['TSP', 'TBSP', 'CUP', 'PT', 'QT', 'GAL', 'FL_OZ', 'ML', 'L']);
 const WEIGHT = new Set<Unit>(['OZ', 'LB', 'G', 'KG']);
 
 /** One unit, expressed in microliters (volume) or micrograms (weight). */
@@ -32,6 +35,9 @@ const FACTOR: Partial<Record<Unit, bigint>> = {
     TBSP: 14_786_766n,
     FL_OZ: 29_573_532n,
     CUP: 236_588_256n,
+    PT: 473_176_512n,
+    QT: 946_353_024n,
+    GAL: 3_785_412_096n,
     ML: 1_000_000n,
     L: 1_000_000_000n,
     G: 1_000_000n,
