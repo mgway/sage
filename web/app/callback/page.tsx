@@ -10,7 +10,7 @@ export default function CallbackPage() {
 
   useEffect(() => {
     const goHome = () => {
-      const next = sessionStorage.getItem('sage.auth.next') || '/recipes';
+      const next = sessionStorage.getItem('sage.auth.next') || '/menu';
       sessionStorage.removeItem('sage.auth.next');
       router.replace(next);
     };
