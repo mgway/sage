@@ -33,7 +33,7 @@ One stack class per file under `infra/lib/`. New stacks are constructed in `bin/
 - HTTP API `/{proxy+}` → GraphQL Lambda, custom domain `api.sage.<zone>`
 - AppSync Event API for grocery list change signals. Browsers subscribe with Cognito. The GraphQL Lambda publishes with IAM. A subscribe Lambda checks space membership. The signal is only the list id.
 - Private media bucket, CloudFront (`media.sage.<zone>`), thumbnail Lambda
-- Recipe import Lambda (Bedrock) and the post-confirmation Lambda
+- Recipe import SQS queue → import Lambda (Bedrock), and the post-confirmation Lambda. GraphQL enqueues `{spaceId, recipeId}` jobs; the import Lambda runs at most two at a time.
 
 `sage-prod-frontend` serves `web/out` from a private S3 bucket through CloudFront at `sage.<zone>`. It does not create the API or Cognito.
 

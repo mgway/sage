@@ -16,10 +16,12 @@ import {
     createRecipe,
     deleteRecipe,
     modifyRecipe,
+    prepareRecipeCollectionImport,
     prepareRecipeImport,
     removeRecipePhoto,
     reorderRecipePhotos,
     requestRecipePhotoUpload,
+    startRecipeCollectionImport,
     startRecipeImport,
     type RecipeWrite,
 } from '../recipeService.js';
@@ -92,6 +94,22 @@ export const mutationResolvers = {
         async startRecipeImport(_: unknown, {spaceId, recipeId}: SpaceId & {recipeId: string}, context: GraphQLContext) {
             await requireSpaceMember(context, spaceId);
             return startRecipeImport(spaceId, recipeId);
+        },
+        async prepareRecipeCollectionImport(
+            _: unknown,
+            {spaceId, files}: SpaceId & {files: {contentType: string; fileName?: string | null}[]},
+            context: GraphQLContext,
+        ) {
+            await requireSpaceMember(context, spaceId);
+            return prepareRecipeCollectionImport(spaceId, files);
+        },
+        async startRecipeCollectionImport(
+            _: unknown,
+            {spaceId, recipeIds}: SpaceId & {recipeIds: string[]},
+            context: GraphQLContext,
+        ) {
+            await requireSpaceMember(context, spaceId);
+            return startRecipeCollectionImport(spaceId, recipeIds);
         },
         async requestRecipePhotoUpload(
             _: unknown,

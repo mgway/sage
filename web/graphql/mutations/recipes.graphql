@@ -41,6 +41,20 @@ mutation StartRecipeImport($spaceId: ID!, $recipeId: ID!) {
   }
 }
 
+mutation PrepareRecipeCollectionImport($spaceId: ID!, $files: [RecipeImportFileInput!]!) {
+  prepareRecipeCollectionImport(spaceId: $spaceId, files: $files) {
+    recipes { id }
+    uploads { recipeId photoId uploadUrl contentType }
+  }
+}
+
+mutation StartRecipeCollectionImport($spaceId: ID!, $recipeIds: [ID!]!) {
+  startRecipeCollectionImport(spaceId: $spaceId, recipeIds: $recipeIds) {
+    queued
+    failed { recipeId message }
+  }
+}
+
 mutation RequestRecipePhotoUpload($spaceId: ID!, $recipeId: ID!, $contentType: String!) {
   requestRecipePhotoUpload(spaceId: $spaceId, recipeId: $recipeId, contentType: $contentType) {
     photoId

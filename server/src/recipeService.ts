@@ -19,6 +19,7 @@ import {normalizeQuantity, normalizeUnit, type Unit} from './units.js';
 import {Photos, Recipes} from './dynamoTable.js';
 
 const MAX_IMPORT_PHOTOS = 8;
+const MAX_COLLECTION_PHOTOS = 50;
 
 export type IngredientWrite = {
     id?: string | null;
@@ -195,6 +196,122 @@ export async function startRecipeImport(spaceId: string, recipeId: string): Prom
         throw new GraphQLError(message);
     }
     return updated ?? recipe;
+}
+
+export async function prepareRecipeCollectionImport(
+    spaceId: string,
+    files: {contentType: string; fileName?: string | null}[],
+): Promise<{
+    recipes: RecipeType[];
+    uploads: {recipeId: string; photoId: string; uploadUrl: string; contentType: string}[];
+}> {
+    if (files.length < 1 || files.length > MAX_COLLECTION_PHOTOS) {
+        throw new GraphQLError(`Choose between 1 and ${MAX_COLLECTION_PHOTOS} photos`);
+    }
+    const media = requireMediaUploadConfig();
+    const timestamp = nowIso();
+    const recipes: RecipeType[] = [];
+    const uploads: {recipeId: string; photoId: string; uploadUrl: string; contentType: string}[] = [];
+    for (const file of files) {
+        const contentType = file.contentType.trim().toLowerCase();
+        const ext = imageExtensionForContentType(contentType);
+        if (!ext) {
+            throw new GraphQLError('Photos must be jpeg, png, or webp');
+        }
+        const recipe = await Recipes.create({
+            id: ulid(),
+            spaceId,
+            title: 'Untitled recipe',
+            tags: [],
+            ingredients: [],
+            steps: [],
+            draft: true,
+            importStatus: 'PENDING',
+            createdAt: timestamp,
+            modifiedAt: timestamp,
+        });
+        const photoId = ulid();
+        const key = recipePhotoOriginalKey(spaceId, recipe.id, photoId, ext);
+        const urls = urlsForPhotoKey(media.publicBaseUrl, key);
+        const fileName = normalizeOriginalFileName(file.fileName);
+        await Photos.create({
+            id: photoId,
+            spaceId,
+            recipeId: recipe.id,
+            url: urls.originalUrl,
+            position: 0,
+            tags: [IMPORT_PHOTO_TAG],
+            ...(fileName ? {fileName} : {}),
+            createdAt: timestamp,
+            modifiedAt: timestamp,
+        });
+        await syncRecipeCover(spaceId, recipe.id);
+        const stored = await Recipes.get({spaceId, id: recipe.id});
+        recipes.push(stored ?? recipe);
+        uploads.push({
+            recipeId: recipe.id,
+            photoId,
+            uploadUrl: await presignPutOriginal(media.bucket, key, contentType),
+            contentType,
+        });
+    }
+    return {recipes, uploads};
+}
+
+export async function startRecipeCollectionImport(
+    spaceId: string,
+    recipeIds: string[],
+): Promise<{queued: number; failed: {recipeId: string; message: string}[]}> {
+    if (recipeIds.length < 1 || recipeIds.length > MAX_COLLECTION_PHOTOS) {
+        throw new GraphQLError(`Choose between 1 and ${MAX_COLLECTION_PHOTOS} recipes`);
+    }
+    if (new Set(recipeIds).size !== recipeIds.length) {
+        throw new GraphQLError('Each recipe can only appear once');
+    }
+    let queued = 0;
+    const failed: {recipeId: string; message: string}[] = [];
+    for (const recipeId of recipeIds) {
+        try {
+            const recipe = activeOrNull(await Recipes.get({spaceId, id: recipeId}));
+            if (!recipe) {
+                throw new Error('Recipe not found');
+            }
+            if (recipe.importStatus !== 'PENDING' && recipe.importStatus !== 'FAILED') {
+                throw new Error('This recipe is not waiting to be read');
+            }
+            const photos = activeOnly(await Photos.find({spaceId, recipeId}));
+            if (photos.length === 0) {
+                throw new Error('Add a photo before reading the recipe');
+            }
+            await Recipes.update({
+                spaceId,
+                id: recipeId,
+                importStatus: 'RUNNING',
+                importError: null,
+                modifiedAt: nowIso(),
+            });
+            try {
+                await startRecipeImportJob(spaceId, recipeId);
+                queued += 1;
+            } catch (error) {
+                const message = error instanceof Error ? error.message : 'Could not start recipe import';
+                await Recipes.update({
+                    spaceId,
+                    id: recipeId,
+                    importStatus: 'FAILED',
+                    importError: message.slice(0, 500),
+                    modifiedAt: nowIso(),
+                });
+                failed.push({recipeId, message});
+            }
+        } catch (error) {
+            failed.push({
+                recipeId,
+                message: error instanceof Error ? error.message : 'Could not start recipe import',
+            });
+        }
+    }
+    return {queued, failed};
 }
 
 export async function requestRecipePhotoUpload(

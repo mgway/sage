@@ -7,6 +7,7 @@ import * as cognito from 'aws-cdk-lib/aws-cognito';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
+import * as eventsources from 'aws-cdk-lib/aws-lambda-event-sources';
 import * as nodejs from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as acm from 'aws-cdk-lib/aws-certificatemanager';
 import * as route53 from 'aws-cdk-lib/aws-route53';
@@ -14,6 +15,7 @@ import * as route53targets from 'aws-cdk-lib/aws-route53-targets';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as s3n from 'aws-cdk-lib/aws-s3-notifications';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
+import * as sqs from 'aws-cdk-lib/aws-sqs';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
 import type {Construct} from 'constructs';
@@ -254,6 +256,11 @@ export class SageStack extends cdk.Stack {
         const bedrockModelId = (this.node.tryGetContext('bedrockModelId') as string | undefined)?.trim()
             || DEFAULT_BEDROCK_MODEL_ID;
 
+        const recipeImportQueue = new sqs.Queue(this, 'RecipeImportQueue', {
+            visibilityTimeout: cdk.Duration.seconds(180),
+            retentionPeriod: cdk.Duration.days(4),
+        });
+
         const importFn = new nodejs.NodejsFunction(this, 'RecipeImportFn', {
             projectRoot: serverRoot,
             depsLockFilePath: path.join(serverRoot, 'package-lock.json'),
@@ -283,6 +290,10 @@ export class SageStack extends cdk.Stack {
                 `arn:${this.partition}:bedrock:${this.region}:${this.account}:inference-profile/*`,
                 'arn:aws:bedrock:*::foundation-model/*',
             ],
+        }));
+        importFn.addEventSource(new eventsources.SqsEventSource(recipeImportQueue, {
+            batchSize: 1,
+            maxConcurrency: 2,
         }));
 
         const grocerySubscribeFn = new nodejs.NodejsFunction(this, 'GrocerySubscribeHandler', {
@@ -347,6 +358,7 @@ export class SageStack extends cdk.Stack {
                 MEDIA_BUCKET_NAME: mediaBucket.bucketName,
                 MEDIA_PUBLIC_BASE_URL: mediaPublicBaseUrl,
                 RECIPE_IMPORT_FUNCTION_NAME: importFn.functionName,
+                RECIPE_IMPORT_QUEUE_URL: recipeImportQueue.queueUrl,
                 GROCERY_EVENTS_HTTP_ENDPOINT: `https://${groceryEventsApi.httpDns}/event`,
             },
             bundling: {
@@ -368,6 +380,7 @@ export class SageStack extends cdk.Stack {
         });
         table.grantReadWriteData(graphqlFn);
         groceryEventsApi.grantPublish(graphqlFn);
+        recipeImportQueue.grantSendMessages(graphqlFn);
         importFn.grantInvoke(graphqlFn);
         graphqlFn.addToRolePolicy(new iam.PolicyStatement({
             sid: 'RecipeMediaPresignAndConfirm',

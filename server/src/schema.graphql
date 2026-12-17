@@ -156,6 +156,28 @@ type PrepareRecipeImportResult {
     uploads: [RecipeImportUpload!]!
 }
 
+type RecipeCollectionImportUpload {
+    recipeId: ID!
+    photoId: ID!
+    uploadUrl: String!
+    contentType: String!
+}
+
+type PrepareRecipeCollectionImportResult {
+    recipes: [Recipe!]!
+    uploads: [RecipeCollectionImportUpload!]!
+}
+
+type RecipeCollectionImportFailure {
+    recipeId: ID!
+    message: String!
+}
+
+type StartRecipeCollectionImportResult {
+    queued: Int!
+    failed: [RecipeCollectionImportFailure!]!
+}
+
 input RecipeIngredientInput {
     id: ID
     quantity: Decimal
@@ -220,6 +242,8 @@ type Mutation {
 
     prepareRecipeImport(spaceId: ID!, files: [RecipeImportFileInput!]!): PrepareRecipeImportResult!
     startRecipeImport(spaceId: ID!, recipeId: ID!): Recipe!
+    prepareRecipeCollectionImport(spaceId: ID!, files: [RecipeImportFileInput!]!): PrepareRecipeCollectionImportResult!
+    startRecipeCollectionImport(spaceId: ID!, recipeIds: [ID!]!): StartRecipeCollectionImportResult!
 
     requestRecipePhotoUpload(spaceId: ID!, recipeId: ID!, contentType: String!): RecipeImportUpload!
     confirmRecipePhotoUpload(spaceId: ID!, recipeId: ID!, photoId: ID!, contentType: String!): RecipePhoto!

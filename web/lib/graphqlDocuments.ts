@@ -225,6 +225,24 @@ export const START_RECIPE_IMPORT_MUTATION = gql`
   }
 `;
 
+export const PREPARE_RECIPE_COLLECTION_IMPORT_MUTATION = gql`
+  mutation PrepareRecipeCollectionImport($spaceId: ID!, $files: [RecipeImportFileInput!]!) {
+    prepareRecipeCollectionImport(spaceId: $spaceId, files: $files) {
+      recipes { id }
+      uploads { recipeId photoId uploadUrl contentType }
+    }
+  }
+`;
+
+export const START_RECIPE_COLLECTION_IMPORT_MUTATION = gql`
+  mutation StartRecipeCollectionImport($spaceId: ID!, $recipeIds: [ID!]!) {
+    startRecipeCollectionImport(spaceId: $spaceId, recipeIds: $recipeIds) {
+      queued
+      failed { recipeId message }
+    }
+  }
+`;
+
 export const REQUEST_RECIPE_PHOTO_UPLOAD_MUTATION = gql`
   mutation RequestRecipePhotoUpload($spaceId: ID!, $recipeId: ID!, $contentType: String!) {
     requestRecipePhotoUpload(spaceId: $spaceId, recipeId: $recipeId, contentType: $contentType) {
