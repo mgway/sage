@@ -112,6 +112,18 @@ type Recipe {
     modifiedAt: DateTimeISO
 }
 
+type MenuIngredient {
+    id: ID!
+    name: String!
+    quantity: Decimal
+    unit: Unit
+}
+
+type Menu {
+    recipes: [Recipe!]!
+    ingredients: [MenuIngredient!]!
+}
+
 type GroceryItem {
     id: ID!
     name: String!
@@ -186,6 +198,7 @@ type Query {
     groceryLists(spaceId: ID!): [GroceryList!]!
     groceryList(spaceId: ID!, id: ID!): GroceryList
     basicIngredients(spaceId: ID!): [String!]!
+    menu(spaceId: ID!): Menu!
 }
 
 type Mutation {
@@ -225,6 +238,10 @@ type Mutation {
     deleteGroceryItem(spaceId: ID!, listId: ID!, itemId: ID!): Boolean!
     clearCheckedGroceryItems(spaceId: ID!, listId: ID!): GroceryList!
     reorderGroceryItems(spaceId: ID!, listId: ID!, itemIds: [ID!]!): GroceryList!
+
+    addRecipeToMenu(spaceId: ID!, recipeId: ID!): Menu!
+    removeRecipeFromMenu(spaceId: ID!, recipeId: ID!): Menu!
+    clearMenu(spaceId: ID!): Menu!
 
     addBasicIngredient(spaceId: ID!, name: String!): [String!]!
     removeBasicIngredient(spaceId: ID!, name: String!): [String!]!

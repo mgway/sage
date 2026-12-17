@@ -85,6 +85,30 @@ export type RecipeWriteInput = {
   draft: boolean;
 };
 
+export type MenuIngredient = {
+  id: string;
+  name: string;
+  quantity?: string | null;
+  unit?: string | null;
+};
+
+export type MenuRecipe = RecipeSummary & {
+  ingredients: RecipeIngredient[];
+};
+
+export type Menu = {
+  recipes: MenuRecipe[];
+  ingredients: MenuIngredient[];
+};
+
+export type GroceryAddItem = {
+  id: string;
+  name: string;
+  quantity?: string | null;
+  unit?: string | null;
+  note?: string | null;
+};
+
 export type GroceryItem = {
   id: string;
   name: string;

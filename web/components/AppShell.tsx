@@ -2,7 +2,7 @@
 
 import {useQuery} from '@apollo/client/react';
 import {signOut} from 'aws-amplify/auth';
-import {BookOpen, Menu, ShoppingCart, UsersRound} from 'lucide-react';
+import {BookOpen, Menu, ShoppingCart, UsersRound, UtensilsCrossed} from 'lucide-react';
 import Link from 'next/link';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import {Suspense, useState} from 'react';
@@ -16,6 +16,7 @@ import type {GroceryListSummary} from '@/lib/types';
 import {cn} from '@/lib/utils';
 
 const navItems = [
+  {href: '/menu', label: 'Menu', icon: UtensilsCrossed},
   {href: '/recipes', label: 'Recipes', icon: BookOpen},
   {href: '/grocery', label: 'Grocery', icon: ShoppingCart},
   {href: '/space', label: 'Space', icon: UsersRound},

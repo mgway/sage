@@ -72,6 +72,45 @@ export const RECIPE_QUERY = gql`
   }
 `;
 
+export const MENU_QUERY = gql`
+  query Menu($spaceId: ID!) {
+    menu(spaceId: $spaceId) {
+      recipes {
+        id
+        title
+        servings
+        prepMinutes
+        cookMinutes
+        tags
+        draft
+        importStatus
+        coverPhotoUrl
+        coverThumbnailUrl
+        ingredients { id quantity unit name note position }
+      }
+      ingredients { id name quantity unit }
+    }
+  }
+`;
+
+export const ADD_RECIPE_TO_MENU_MUTATION = gql`
+  mutation AddRecipeToMenu($spaceId: ID!, $recipeId: ID!) {
+    addRecipeToMenu(spaceId: $spaceId, recipeId: $recipeId) { recipes { id } }
+  }
+`;
+
+export const REMOVE_RECIPE_FROM_MENU_MUTATION = gql`
+  mutation RemoveRecipeFromMenu($spaceId: ID!, $recipeId: ID!) {
+    removeRecipeFromMenu(spaceId: $spaceId, recipeId: $recipeId) { recipes { id } }
+  }
+`;
+
+export const CLEAR_MENU_MUTATION = gql`
+  mutation ClearMenu($spaceId: ID!) {
+    clearMenu(spaceId: $spaceId) { recipes { id } }
+  }
+`;
+
 export const BASIC_INGREDIENTS_QUERY = gql`
   query BasicIngredients($spaceId: ID!) {
     basicIngredients(spaceId: $spaceId)

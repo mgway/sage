@@ -1,0 +1,11 @@
+mutation AddRecipeToMenu($spaceId: ID!, $recipeId: ID!) {
+  addRecipeToMenu(spaceId: $spaceId, recipeId: $recipeId) { recipes { id } }
+}
+
+mutation RemoveRecipeFromMenu($spaceId: ID!, $recipeId: ID!) {
+  removeRecipeFromMenu(spaceId: $spaceId, recipeId: $recipeId) { recipes { id } }
+}
+
+mutation ClearMenu($spaceId: ID!) {
+  clearMenu(spaceId: $spaceId) { recipes { id } }
+}

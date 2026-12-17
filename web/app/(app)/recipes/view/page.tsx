@@ -6,6 +6,7 @@ import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
 import {Suspense, useState} from 'react';
 import {AddToGroceryDialog} from '@/components/AddToGroceryDialog';
+import {AddToMenuButton} from '@/components/AddToMenuButton';
 import {RecipeImage} from '@/components/RecipeImage';
 import {RecipeTags} from '@/components/RecipeTags';
 import {Button} from '@/components/ui/button';
@@ -54,7 +55,8 @@ function RecipeViewContent() {
     <div className="mx-auto max-w-5xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/recipes" className="text-sm text-slate-500 hover:underline">All recipes</Link>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <AddToMenuButton spaceId={selectedSpaceId} recipeId={recipe.id} title={recipe.title} appearance="labeled" />
           <Button type="button" variant="outline" disabled={ingredients.length === 0} onClick={() => setGroceryOpen(true)}>
             Add to grocery list
           </Button>
@@ -132,7 +134,13 @@ function RecipeViewContent() {
           </div>
         ) : null}
       </article>
-      <AddToGroceryDialog spaceId={selectedSpaceId} recipe={recipe} open={groceryOpen} onOpenChange={setGroceryOpen} />
+      <AddToGroceryDialog
+        spaceId={selectedSpaceId}
+        items={recipe.ingredients}
+        description={`Quantities are added as written${recipe.servings ? ` (serves ${recipe.servings})` : ''}. Preparation notes stay on the recipe. Basic ingredients start unchecked.`}
+        open={groceryOpen}
+        onOpenChange={setGroceryOpen}
+      />
     </div>
   );
 }

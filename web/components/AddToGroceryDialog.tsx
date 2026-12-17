@@ -6,17 +6,19 @@ import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog';
 import {ADD_GROCERY_ITEMS_MUTATION, BASIC_INGREDIENTS_QUERY, GROCERY_LISTS_QUERY, GROCERY_LIST_QUERY} from '@/lib/graphqlDocuments';
 import {isBasicIngredient} from '@/lib/ingredientName';
-import type {GroceryListSummary, Recipe} from '@/lib/types';
+import type {GroceryAddItem, GroceryListSummary} from '@/lib/types';
 import {formatAmount} from '@/lib/units';
 
 export function AddToGroceryDialog({
   spaceId,
-  recipe,
+  items,
+  description,
   open,
   onOpenChange,
 }: {
   spaceId: string;
-  recipe: Recipe;
+  items: GroceryAddItem[];
+  description: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -44,19 +46,19 @@ export function AddToGroceryDialog({
     if (basicsLoading || ready) {
       return;
     }
-    setSelected(Object.fromEntries(recipe.ingredients.map((ingredient) => [
-      ingredient.id,
-      !isBasicIngredient(ingredient.name, basics),
+    setSelected(Object.fromEntries(items.map((item) => [
+      item.id,
+      !isBasicIngredient(item.name, basics),
     ])));
     setReady(true);
-  }, [open, basicsLoading, ready, basics, recipe.ingredients]);
+  }, [open, basicsLoading, ready, basics, items]);
 
   const activeListId = listId || lists[0]?.id || '';
-  const chosen = recipe.ingredients.filter((ingredient) => selected[ingredient.id] !== false);
+  const chosen = items.filter((item) => selected[item.id] !== false);
 
   function setAll(checked: boolean) {
     setReady(true);
-    setSelected(Object.fromEntries(recipe.ingredients.map((ingredient) => [ingredient.id, checked])));
+    setSelected(Object.fromEntries(items.map((item) => [item.id, checked])));
   }
 
   async function confirm() {
@@ -73,10 +75,10 @@ export function AddToGroceryDialog({
       variables: {
         spaceId,
         listId: activeListId,
-        items: chosen.map((ingredient) => ({
-          name: ingredient.name,
-          quantity: ingredient.quantity ?? null,
-          unit: ingredient.unit ?? null,
+        items: chosen.map((item) => ({
+          name: item.name,
+          quantity: item.quantity ?? null,
+          unit: item.unit ?? null,
         })),
       },
       refetchQueries: [{query: GROCERY_LIST_QUERY, variables: {spaceId, id: activeListId}}],
@@ -89,9 +91,7 @@ export function AddToGroceryDialog({
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add to grocery list</DialogTitle>
-          <DialogDescription>
-            Quantities are added as written{recipe.servings ? ` (serves ${recipe.servings})` : ''}. Preparation notes stay on the recipe. Basic ingredients start unchecked.
-          </DialogDescription>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <label className="block space-y-1 text-sm">
@@ -110,31 +110,33 @@ export function AddToGroceryDialog({
             <Button type="button" variant="outline" size="sm" onClick={() => setAll(true)}>Check all</Button>
             <Button type="button" variant="outline" size="sm" onClick={() => setAll(false)}>Uncheck all</Button>
           </div>
-          <ul className="space-y-2">
-            {recipe.ingredients.map((ingredient) => (
-              <li key={ingredient.id}>
-                <label className="flex items-start gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className="mt-1 accent-sage-700"
-                    checked={ready && selected[ingredient.id] !== false}
-                    disabled={!ready}
-                    onChange={(event) => setSelected((current) => ({...current, [ingredient.id]: event.target.checked}))}
-                  />
-                  <span>
-                    <span className="font-medium">{formatAmount(ingredient.quantity, ingredient.unit) || ingredient.name}</span>
-                    {formatAmount(ingredient.quantity, ingredient.unit) ? ` ${ingredient.name}` : ''}
-                    {ingredient.note ? <span className="text-slate-500"> · {ingredient.note}</span> : null}
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
+          {items.length === 0 ? <p className="text-sm text-slate-500">No ingredients to add.</p> : (
+            <ul className="space-y-2">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <label className="flex items-start gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="mt-1 accent-sage-700"
+                      checked={ready && selected[item.id] !== false}
+                      disabled={!ready}
+                      onChange={(event) => setSelected((current) => ({...current, [item.id]: event.target.checked}))}
+                    />
+                    <span>
+                      <span className="font-medium">{formatAmount(item.quantity, item.unit) || item.name}</span>
+                      {formatAmount(item.quantity, item.unit) ? ` ${item.name}` : ''}
+                      {item.note ? <span className="text-slate-500"> · {item.note}</span> : null}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
           {error ? <p className="text-sm text-red-600">{error}</p> : null}
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button type="button" disabled={loading || !ready} onClick={() => void confirm()}>{loading ? 'Adding…' : 'Add items'}</Button>
+          <Button type="button" disabled={loading || !ready || items.length === 0} onClick={() => void confirm()}>{loading ? 'Adding…' : 'Add items'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

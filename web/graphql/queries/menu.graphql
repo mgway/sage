@@ -1,0 +1,18 @@
+query Menu($spaceId: ID!) {
+  menu(spaceId: $spaceId) {
+    recipes {
+      id
+      title
+      servings
+      prepMinutes
+      cookMinutes
+      tags
+      draft
+      importStatus
+      coverPhotoUrl
+      coverThumbnailUrl
+      ingredients { id quantity unit name note position }
+    }
+    ingredients { id name quantity unit }
+  }
+}

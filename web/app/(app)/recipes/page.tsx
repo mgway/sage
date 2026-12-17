@@ -6,6 +6,7 @@ import {LayoutGrid, Table2} from 'lucide-react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect, useMemo, useState} from 'react';
+import {AddToMenuButton} from '@/components/AddToMenuButton';
 import {DataTable} from '@/components/DataTable';
 import {RecipeImage} from '@/components/RecipeImage';
 import {RecipeTags} from '@/components/RecipeTags';
@@ -80,6 +81,9 @@ export default function RecipesPage() {
       header: '',
       cell: ({row}) => (
         <div className="flex justify-end gap-2">
+          {selectedSpaceId ? (
+            <AddToMenuButton spaceId={selectedSpaceId} recipeId={row.original.id} title={row.original.title} appearance="inline" />
+          ) : null}
           <Button asChild variant="outline" size="sm">
             <Link href={recipeHref(row.original, true)}>Edit</Link>
           </Button>
@@ -87,7 +91,7 @@ export default function RecipesPage() {
         </div>
       ),
     },
-  ], []);
+  ], [selectedSpaceId]);
 
   function recipeHref(recipe: RecipeSummary, edit = false): string {
     const path = edit || recipe.draft ? '/recipes/edit' : '/recipes/view';
@@ -143,25 +147,30 @@ export default function RecipesPage() {
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
             {filtered.map((recipe) => (
-              <Link key={recipe.id} href={recipeHref(recipe)} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                {recipe.coverPhotoUrl ? (
-                  <RecipeImage
-                    src={recipe.coverThumbnailUrl || recipe.coverPhotoUrl}
-                    fallback={recipe.coverPhotoUrl}
-                    alt=""
-                    className="aspect-video w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex aspect-video items-center justify-center bg-slate-100 text-sm text-slate-400">No photo</div>
-                )}
-                <div className="space-y-2 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <h2 className="font-medium">{recipe.title}</h2>
-                    {recipe.draft ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Draft</span> : null}
+              <div key={recipe.id} className="relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                <Link href={recipeHref(recipe)} className="block">
+                  {recipe.coverPhotoUrl ? (
+                    <RecipeImage
+                      src={recipe.coverThumbnailUrl || recipe.coverPhotoUrl}
+                      fallback={recipe.coverPhotoUrl}
+                      alt=""
+                      className="aspect-video w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex aspect-video items-center justify-center bg-slate-100 text-sm text-slate-400">No photo</div>
+                  )}
+                  <div className="space-y-2 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <h2 className="font-medium">{recipe.title}</h2>
+                      {recipe.draft ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Draft</span> : null}
+                    </div>
+                    {recipe.tags.length > 0 ? <RecipeTags tags={recipe.tags} /> : <p className="text-sm text-slate-500">No tags</p>}
                   </div>
-                  {recipe.tags.length > 0 ? <RecipeTags tags={recipe.tags} /> : <p className="text-sm text-slate-500">No tags</p>}
-                </div>
-              </Link>
+                </Link>
+                {selectedSpaceId ? (
+                  <AddToMenuButton spaceId={selectedSpaceId} recipeId={recipe.id} title={recipe.title} appearance="overlay" />
+                ) : null}
+              </div>
             ))}
           </div>
         )

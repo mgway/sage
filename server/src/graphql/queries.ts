@@ -1,5 +1,6 @@
 import {GraphQLError} from 'graphql';
 import {listBasicIngredients} from '../basicIngredients.js';
+import {menuForSpace} from '../menu.js';
 import type {GraphQLContext} from './context.js';
 import {activeOnly, activeOrNull} from './helpers.js';
 import {requireSpaceMember} from './spaceAccess.js';
@@ -38,6 +39,10 @@ export const queryResolvers = {
         async basicIngredients(_: unknown, {spaceId}: {spaceId: string}, context: GraphQLContext) {
             await requireSpaceMember(context, spaceId);
             return listBasicIngredients(spaceId);
+        },
+        async menu(_: unknown, {spaceId}: {spaceId: string}, context: GraphQLContext) {
+            await requireSpaceMember(context, spaceId);
+            return menuForSpace(spaceId);
         },
     },
 };
