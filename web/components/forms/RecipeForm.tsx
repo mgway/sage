@@ -93,7 +93,9 @@ export function RecipeForm({
             }))
         : [emptyIngredient],
       steps: initialValue?.steps.length
-        ? initialValue.steps.map((step) => ({text: step.text}))
+        ? [...initialValue.steps]
+            .sort((left, right) => left.position - right.position)
+            .map((step) => ({text: step.text}))
         : [{text: ''}],
     },
   });
@@ -161,6 +163,19 @@ export function RecipeForm({
       return;
     }
     ingredients.move(oldIndex, newIndex);
+  }
+
+  function onStepDragEnd(event: DragEndEvent) {
+    const {active, over} = event;
+    if (!over || active.id === over.id) {
+      return;
+    }
+    const oldIndex = steps.fields.findIndex((field) => field.id === active.id);
+    const newIndex = steps.fields.findIndex((field) => field.id === over.id);
+    if (oldIndex < 0 || newIndex < 0) {
+      return;
+    }
+    steps.move(oldIndex, newIndex);
   }
 
   async function handleSubmit(values: FormValues, event?: {nativeEvent?: unknown}) {
@@ -294,16 +309,22 @@ export function RecipeForm({
             Add step
           </Button>
         </div>
-        <div className="space-y-3">
-          {steps.fields.map((field, index) => (
-            <div key={field.id} data-step-index={index} className="flex gap-2">
-              <Textarea aria-label={`Step ${index + 1}`} disabled={disabled} {...form.register(`steps.${index}.text`)} />
-              <Button type="button" variant="ghost" size="sm" className="px-2 text-red-700 hover:text-red-800" aria-label="Remove step" disabled={disabled} onClick={() => steps.remove(index)}>
-                <Trash2 className="h-4 w-4" />
-              </Button>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onStepDragEnd}>
+          <SortableContext items={steps.fields.map((field) => field.id)} strategy={verticalListSortingStrategy}>
+            <div className="space-y-3">
+              {steps.fields.map((field, index) => (
+                <SortableStepRow
+                  key={field.id}
+                  id={field.id}
+                  index={index}
+                  disabled={disabled}
+                  register={form.register}
+                  onRemove={() => steps.remove(index)}
+                />
+              ))}
             </div>
-          ))}
-        </div>
+          </SortableContext>
+        </DndContext>
       </section>
 
       {form.formState.errors.servings ? <p className="text-sm text-red-600">{form.formState.errors.servings.message}</p> : null}
@@ -383,6 +404,38 @@ function SortableIngredientRow({
         </>
       )}
       <Button type="button" variant="ghost" size="sm" className="px-2 text-red-700 hover:text-red-800" aria-label={section ? 'Remove section' : 'Remove ingredient'} disabled={disabled} onClick={onRemove}>
+        <Trash2 className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+}
+
+function SortableStepRow({
+  id,
+  index,
+  disabled,
+  register,
+  onRemove,
+}: {
+  id: string;
+  index: number;
+  disabled?: boolean;
+  register: UseFormRegister<FormValues>;
+  onRemove: () => void;
+}) {
+  const {attributes, listeners, setNodeRef, transform, transition} = useSortable({id, disabled});
+  return (
+    <div
+      ref={setNodeRef}
+      style={{transform: CSS.Transform.toString(transform), transition}}
+      data-step-index={index}
+      className="flex items-start gap-2 rounded-md border border-slate-200 bg-white p-3"
+    >
+      <button type="button" className="mt-2 cursor-grab px-1 text-slate-400 disabled:cursor-default" aria-label="Reorder step" disabled={disabled} {...attributes} {...listeners}>
+        <GripVertical className="h-4 w-4" />
+      </button>
+      <Textarea className="min-w-0 flex-1" aria-label={`Step ${index + 1}`} disabled={disabled} {...register(`steps.${index}.text`)} />
+      <Button type="button" variant="ghost" size="sm" className="px-2 text-red-700 hover:text-red-800" aria-label="Remove step" disabled={disabled} onClick={onRemove}>
         <Trash2 className="h-4 w-4" />
       </Button>
     </div>
