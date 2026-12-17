@@ -8,6 +8,7 @@ import {useRouter} from 'next/navigation';
 import {useEffect, useMemo, useState} from 'react';
 import {AddToMenuButton} from '@/components/AddToMenuButton';
 import {DataTable} from '@/components/DataTable';
+import {NoPhoto} from '@/components/NoPhoto';
 import {RecipeImage} from '@/components/RecipeImage';
 import {RecipeTags} from '@/components/RecipeTags';
 import {Button} from '@/components/ui/button';
@@ -157,7 +158,7 @@ export default function RecipesPage() {
                       className="aspect-video w-full object-cover"
                     />
                   ) : (
-                    <div className="flex aspect-video items-center justify-center bg-slate-100 text-sm text-slate-400">No photo</div>
+                    <NoPhoto />
                   )}
                   <div className="space-y-2 p-4">
                     <div className="flex items-start justify-between gap-2">
