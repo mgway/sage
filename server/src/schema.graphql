@@ -253,7 +253,7 @@ type Mutation {
     createGroceryList(spaceId: ID!, name: String!): GroceryList!
     renameGroceryList(spaceId: ID!, listId: ID!, name: String!): GroceryList!
     deleteGroceryList(spaceId: ID!, listId: ID!): Boolean!
-    addGroceryItems(spaceId: ID!, listId: ID!, items: [GroceryItemInput!]!): GroceryList!
+    addGroceryItems(spaceId: ID!, listId: ID!, items: [GroceryItemInput!]!, merge: Boolean): GroceryList!
     modifyGroceryItem(
         spaceId: ID!
         listId: ID!

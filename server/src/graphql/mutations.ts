@@ -162,11 +162,15 @@ export const mutationResolvers = {
         },
         async addGroceryItems(
             _: unknown,
-            {spaceId, listId, items}: SpaceId & {listId: string; items: {name: string; note?: string | null; quantity?: string | null; unit?: string | null}[]},
+            {spaceId, listId, items, merge}: SpaceId & {
+                listId: string;
+                items: {name: string; note?: string | null; quantity?: string | null; unit?: string | null}[];
+                merge?: boolean | null;
+            },
             context: GraphQLContext,
         ) {
             await requireSpaceMember(context, spaceId);
-            return addGroceryItems(spaceId, listId, items);
+            return addGroceryItems(spaceId, listId, items, merge ?? true);
         },
         async modifyGroceryItem(
             _: unknown,

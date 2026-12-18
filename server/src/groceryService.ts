@@ -54,6 +54,7 @@ export async function addGroceryItems(
     spaceId: string,
     listId: string,
     items: IncomingGroceryItem[],
+    merge = true,
 ): Promise<GroceryListType> {
     const list = await requireList(spaceId, listId);
     if (items.length === 0) {
@@ -62,7 +63,7 @@ export async function addGroceryItems(
     const before = (await loadItems(spaceId, listId)).map(toLine);
     let after: GroceryLine[];
     try {
-        after = applyIncomingItems(before, items, () => ulid());
+        after = applyIncomingItems(before, items, () => ulid(), {merge});
     } catch (error) {
         throw new GraphQLError(error instanceof Error ? error.message : 'Could not add items');
     }

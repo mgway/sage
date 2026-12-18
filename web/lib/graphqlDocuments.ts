@@ -295,8 +295,8 @@ export const DELETE_GROCERY_LIST_MUTATION = gql`
 `;
 
 export const ADD_GROCERY_ITEMS_MUTATION = gql`
-  mutation AddGroceryItems($spaceId: ID!, $listId: ID!, $items: [GroceryItemInput!]!) {
-    addGroceryItems(spaceId: $spaceId, listId: $listId, items: $items) { id }
+  mutation AddGroceryItems($spaceId: ID!, $listId: ID!, $items: [GroceryItemInput!]!, $merge: Boolean) {
+    addGroceryItems(spaceId: $spaceId, listId: $listId, items: $items, merge: $merge) { id }
   }
 `;
 

@@ -6,6 +6,7 @@ import {BookOpen, Menu, ShoppingCart, UsersRound, UtensilsCrossed} from 'lucide-
 import Link from 'next/link';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import {Suspense, useState} from 'react';
+import {QuickAddGroceryButton} from './QuickAddGroceryButton';
 import {SpaceSwitcher} from './SpaceSwitcher';
 import {ThemeToggle} from './ThemeToggle';
 import {Button} from './ui/button';
@@ -67,6 +68,7 @@ export function AppShell({children}: {children: React.ReactNode}) {
                 </nav>
                 <div className="mt-6 space-y-4 border-t border-slate-200 pt-4">
                   <SpaceSwitcher className="flex-col items-stretch gap-3 [&_button]:w-full" selectTriggerClassName="w-full min-w-0" />
+                  <ThemeToggle showLabel />
                   <Button variant="outline" className="w-full justify-center" onClick={handleSignOut}>Sign out</Button>
                 </div>
               </DialogContent>
@@ -78,8 +80,9 @@ export function AppShell({children}: {children: React.ReactNode}) {
           </div>
           <div className="hidden md:block" />
           <div className="flex items-center gap-2">
-            <ThemeToggle />
+            <QuickAddGroceryButton />
             <div className="hidden items-center gap-3 md:flex">
+              <ThemeToggle />
               <SpaceSwitcher />
               <Button variant="outline" size="sm" onClick={handleSignOut}>Sign out</Button>
             </div>

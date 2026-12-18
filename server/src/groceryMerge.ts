@@ -35,10 +35,12 @@ export function applyIncomingItems(
     lines: GroceryLine[],
     incoming: IncomingGroceryItem[],
     nextId: () => string,
+    options?: {merge?: boolean},
 ): GroceryLine[] {
+    const merge = options?.merge ?? true;
     let current = lines.map((line) => ({...line}));
     for (const item of incoming) {
-        current = applyOne(current, item, nextId);
+        current = applyOne(current, item, nextId, merge);
     }
     return current;
 }
@@ -63,7 +65,7 @@ export function groceryLineChanges(before: GroceryLine[], after: GroceryLine[]):
     return {create, update};
 }
 
-function applyOne(lines: GroceryLine[], incoming: IncomingGroceryItem, nextId: () => string): GroceryLine[] {
+function applyOne(lines: GroceryLine[], incoming: IncomingGroceryItem, nextId: () => string, merge: boolean): GroceryLine[] {
     const name = incoming.name.trim().replace(/\s+/g, ' ');
     if (!name) {
         throw new Error('Item name is required');
@@ -71,22 +73,24 @@ function applyOne(lines: GroceryLine[], incoming: IncomingGroceryItem, nextId: (
     const quantity = normalizeQuantity(incoming.quantity);
     const unit = normalizeUnit(incoming.unit);
     const note = cleanNote(incoming.note);
-    const key = ingredientNameKey(name);
-    const candidates = lines
-        .filter((line) => !line.checked && ingredientNameKey(line.name) === key)
-        .sort((left, right) => left.position - right.position);
+    if (merge) {
+        const key = ingredientNameKey(name);
+        const candidates = lines
+            .filter((line) => !line.checked && ingredientNameKey(line.name) === key)
+            .sort((left, right) => left.position - right.position);
 
-    for (const line of candidates) {
-        if (quantity && line.quantity && unitsCompatible(line.unit, unit)) {
-            const added = line.unit === unit || (line.unit == null && unit == null)
-                ? quantity
-                : convertQuantity(quantity, unit as Unit, line.unit as Unit);
-            return lines.map((existing) => existing.id === line.id
-                ? {...existing, quantity: addQuantities(existing.quantity as string, added)}
-                : existing);
-        }
-        if (!quantity && !line.quantity && unitsCompatible(line.unit, unit) && line.unit === unit) {
-            return lines;
+        for (const line of candidates) {
+            if (quantity && line.quantity && unitsCompatible(line.unit, unit)) {
+                const added = line.unit === unit || (line.unit == null && unit == null)
+                    ? quantity
+                    : convertQuantity(quantity, unit as Unit, line.unit as Unit);
+                return lines.map((existing) => existing.id === line.id
+                    ? {...existing, quantity: addQuantities(existing.quantity as string, added)}
+                    : existing);
+            }
+            if (!quantity && !line.quantity && unitsCompatible(line.unit, unit) && line.unit === unit) {
+                return lines;
+            }
         }
     }
 
