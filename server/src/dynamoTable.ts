@@ -126,6 +126,7 @@ const schema = {
             draft: {type: Boolean},
             importStatus: {type: String},
             importError: {type: String},
+            importUrl: {type: String},
             createdAt: {type: String},
             modifiedAt: {type: String},
             deletedAt: {type: String},

@@ -3,10 +3,13 @@
 import {useMutation} from '@apollo/client/react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {useRef, useState, type RefObject} from 'react';
+import {useRef, useState, type FormEvent, type RefObject} from 'react';
 import {Button} from '@/components/ui/button';
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
+import {Input} from '@/components/ui/input';
+import {Label} from '@/components/ui/label';
 import {
+  IMPORT_RECIPE_FROM_URL_MUTATION,
   PREPARE_RECIPE_COLLECTION_IMPORT_MUTATION,
   PREPARE_RECIPE_IMPORT_MUTATION,
   RECIPES_QUERY,
@@ -31,10 +34,13 @@ export default function ImportRecipePage() {
   const collectionInputRef = useRef<HTMLInputElement>(null);
   const [recipeFiles, setRecipeFiles] = useState<File[]>([]);
   const [collectionFiles, setCollectionFiles] = useState<File[]>([]);
+  const [recipeUrl, setRecipeUrl] = useState('');
   const [recipeError, setRecipeError] = useState<string | null>(null);
   const [collectionError, setCollectionError] = useState<string | null>(null);
+  const [urlError, setUrlError] = useState<string | null>(null);
   const [recipeBusy, setRecipeBusy] = useState(false);
   const [collectionBusy, setCollectionBusy] = useState(false);
+  const [urlBusy, setUrlBusy] = useState(false);
   const [collectionProgress, setCollectionProgress] = useState<string | null>(null);
   const [collectionSummary, setCollectionSummary] = useState<CollectionSummary | null>(null);
   const refetch = selectedSpaceId ? [{query: RECIPES_QUERY, variables: {spaceId: selectedSpaceId}}] : [];
@@ -42,6 +48,9 @@ export default function ImportRecipePage() {
     prepareRecipeImport: {recipe: {id: string}; uploads: Array<{photoId: string; uploadUrl: string; contentType: string}>};
   }>(PREPARE_RECIPE_IMPORT_MUTATION);
   const [startRecipe] = useMutation(START_RECIPE_IMPORT_MUTATION, {refetchQueries: refetch});
+  const [importFromUrl] = useMutation<{
+    importRecipeFromUrl: {id: string; importStatus: string};
+  }>(IMPORT_RECIPE_FROM_URL_MUTATION, {refetchQueries: refetch});
   const [prepareCollection] = useMutation<{
     prepareRecipeCollectionImport: {
       recipes: Array<{id: string}>;
@@ -148,6 +157,30 @@ export default function ImportRecipePage() {
     }
   }
 
+  async function onImportUrl(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = recipeUrl.trim();
+    if (!selectedSpaceId || !trimmed) {
+      return;
+    }
+    setUrlBusy(true);
+    setUrlError(null);
+    try {
+      const {data} = await importFromUrl({
+        variables: {spaceId: selectedSpaceId, url: trimmed},
+      });
+      const created = data?.importRecipeFromUrl;
+      if (!created) {
+        throw new Error('Could not start the import');
+      }
+      router.push(`/recipes/edit?id=${encodeURIComponent(created.id)}`);
+    } catch (caught) {
+      setUrlError(caught instanceof Error ? caught.message : 'Could not import the recipe');
+    } finally {
+      setUrlBusy(false);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <div>
@@ -156,7 +189,36 @@ export default function ImportRecipePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Import a recipe</CardTitle>
+          <CardTitle>Import from URL</CardTitle>
+          <CardDescription>Paste a link to a recipe web page. It will be fetched and read into a draft. If a website has a separate URL for the print format, use that.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={(event) => void onImportUrl(event)} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="recipe-url">Recipe URL</Label>
+              <Input
+                id="recipe-url"
+                type="url"
+                value={recipeUrl}
+                disabled={urlBusy}
+                placeholder="https://example.com/recipes/tomato-soup"
+                onChange={(event) => {
+                  setRecipeUrl(event.target.value);
+                  setUrlError(null);
+                }}
+              />
+            </div>
+            {urlError ? <p className="text-sm text-red-600">{urlError}</p> : null}
+            <Button type="submit" disabled={urlBusy || !recipeUrl.trim()}>
+              {urlBusy ? 'Starting…' : 'Read recipe'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Import a single recipe</CardTitle>
           <CardDescription>Select one or more photos of the same recipe. They are read into a single draft.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

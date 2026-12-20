@@ -7,10 +7,10 @@ import {nowIso} from './graphql/helpers.js';
 import {getS3Client, requireMediaUploadConfig} from './photoMedia.js';
 import {comparePhotosByFileName} from './photoFileName.js';
 import {extractJsonObject, mapExtractedRecipe} from './recipeImportParse.js';
+import {fetchRecipePage} from './recipeImportUrl.js';
 
 const bedrock = new BedrockRuntimeClient({});
-const PROMPT = `Extract one recipe from these photos of a recipe card or article.
-Return only JSON with this shape:
+const SCHEMA_INSTRUCTIONS = `Return only JSON with this shape:
 {
   "title": string,
   "servings": number | null,
@@ -25,8 +25,15 @@ Return only JSON with this shape:
 Units must be one of TSP, TBSP, CUP, PT, QT, GAL, FL_OZ, ML, L, OZ, LB, G, KG, PINCH, DASH, CLOVE, CAN, BUNCH, SLICE, PIECE, PACKAGE, or null.
 quantity is one number as a string, such as "0.5" or "2". If the amount is a range, "to taste", or not a number, set quantity to null and keep the original wording in note.
 The ingredient name does not include the preparation. Put words such as "diced" in note.
-tags suggest the kind of dish. Include at most one cuisine and one course, inferred from the food even when the card does not print them. Cuisine is a short lowercase name such as italian, american, mediterranean, mexican, french, indian, chinese, japanese, thai, greek, middle eastern, korean, or vietnamese. Course is one of main, appetizer, side, dessert, salad, soup, breakfast, snack, or drink. Omit a tag when you cannot tell. Do not add other labels such as weeknight or easy.
+tags suggest the kind of dish. Include at most one cuisine and one course, inferred from the food even when not explicitly stated. Cuisine is a short lowercase name such as italian, american, mediterranean, mexican, french, indian, chinese, japanese, thai, greek, middle eastern, korean, or vietnamese. Course is one of main, appetizer, side, dessert, salad, soup, breakfast, snack, or drink. Omit a tag when you cannot tell. Do not add other labels such as weeknight or easy.`;
+
+const PHOTO_PROMPT = `Extract one recipe from these photos of a recipe card or article.
+${SCHEMA_INSTRUCTIONS}
 Use only what is visible in the photos for the title, ingredients, steps, times, and notes.`;
+
+const URL_PROMPT = `Extract one recipe from this web page content (which may include JSON-LD structured data and cleaned page text).
+${SCHEMA_INSTRUCTIONS}
+Ignore navigation, ads, comments, author bios, and unrelated stories. Set source to the page URL unless a clearer original publication or source is explicitly credited. Use only what is on the page for the title, ingredients, steps, times, and notes.`;
 
 export async function runRecipeImport(spaceId: string, recipeId: string): Promise<void> {
     const existing = await Recipes.get({spaceId, id: recipeId});
@@ -36,27 +43,24 @@ export async function runRecipeImport(spaceId: string, recipeId: string): Promis
     const timestamp = nowIso();
     try {
         await Recipes.update({spaceId, id: recipeId, importStatus: 'RUNNING', modifiedAt: timestamp});
-        const images = await loadJpegImages(spaceId, recipeId);
-        if (images.length === 0) {
-            throw new Error('No photos were uploaded for this recipe');
-        }
         const modelId = process.env.BEDROCK_MODEL_ID?.trim();
         if (!modelId) {
             throw new Error('BEDROCK_MODEL_ID is not set');
         }
+        const importUrl = typeof existing.importUrl === 'string' && existing.importUrl.trim()
+            ? existing.importUrl.trim()
+            : null;
+        const content = importUrl
+            ? [
+                {text: URL_PROMPT},
+                {text: await fetchRecipePage(importUrl)},
+            ]
+            : await loadPhotoMessageContent(spaceId, recipeId);
         const response = await bedrock.send(new ConverseCommand({
             modelId,
             messages: [{
                 role: 'user',
-                content: [
-                    {text: PROMPT},
-                    ...images.map((bytes) => ({
-                        image: {
-                            format: 'jpeg' as const,
-                            source: {bytes},
-                        },
-                    })),
-                ],
+                content,
             }],
             inferenceConfig: {temperature: 0, maxTokens: 4096},
         }));
@@ -73,7 +77,7 @@ export async function runRecipeImport(spaceId: string, recipeId: string): Promis
             prepMinutes: parsed.prepMinutes,
             cookMinutes: parsed.cookMinutes,
             notes: parsed.notes,
-            source: parsed.source,
+            source: parsed.source || importUrl,
             tags: parsed.tags,
             ingredients: parsed.ingredients.map((ingredient, position) => ({
                 id: ulid(),
@@ -105,6 +109,22 @@ export async function runRecipeImport(spaceId: string, recipeId: string): Promis
             modifiedAt: nowIso(),
         });
     }
+}
+
+async function loadPhotoMessageContent(spaceId: string, recipeId: string) {
+    const images = await loadJpegImages(spaceId, recipeId);
+    if (images.length === 0) {
+        throw new Error('No photos were uploaded for this recipe');
+    }
+    return [
+        {text: PHOTO_PROMPT},
+        ...images.map((bytes) => ({
+            image: {
+                format: 'jpeg' as const,
+                source: {bytes},
+            },
+        })),
+    ];
 }
 
 async function loadJpegImages(spaceId: string, recipeId: string): Promise<Uint8Array[]> {

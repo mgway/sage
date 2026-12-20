@@ -242,6 +242,7 @@ type Mutation {
 
     prepareRecipeImport(spaceId: ID!, files: [RecipeImportFileInput!]!): PrepareRecipeImportResult!
     startRecipeImport(spaceId: ID!, recipeId: ID!): Recipe!
+    importRecipeFromUrl(spaceId: ID!, url: String!): Recipe!
     prepareRecipeCollectionImport(spaceId: ID!, files: [RecipeImportFileInput!]!): PrepareRecipeCollectionImportResult!
     startRecipeCollectionImport(spaceId: ID!, recipeIds: [ID!]!): StartRecipeCollectionImportResult!
 

@@ -15,6 +15,7 @@ import {
     confirmRecipePhotoUpload,
     createRecipe,
     deleteRecipe,
+    importRecipeFromUrl,
     modifyRecipe,
     prepareRecipeCollectionImport,
     prepareRecipeImport,
@@ -94,6 +95,10 @@ export const mutationResolvers = {
         async startRecipeImport(_: unknown, {spaceId, recipeId}: SpaceId & {recipeId: string}, context: GraphQLContext) {
             await requireSpaceMember(context, spaceId);
             return startRecipeImport(spaceId, recipeId);
+        },
+        async importRecipeFromUrl(_: unknown, {spaceId, url}: SpaceId & {url: string}, context: GraphQLContext) {
+            await requireSpaceMember(context, spaceId);
+            return importRecipeFromUrl(spaceId, url);
         },
         async prepareRecipeCollectionImport(
             _: unknown,

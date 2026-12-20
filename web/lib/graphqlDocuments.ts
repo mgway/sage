@@ -225,6 +225,15 @@ export const START_RECIPE_IMPORT_MUTATION = gql`
   }
 `;
 
+export const IMPORT_RECIPE_FROM_URL_MUTATION = gql`
+  mutation ImportRecipeFromUrl($spaceId: ID!, $url: String!) {
+    importRecipeFromUrl(spaceId: $spaceId, url: $url) {
+      id
+      importStatus
+    }
+  }
+`;
+
 export const PREPARE_RECIPE_COLLECTION_IMPORT_MUTATION = gql`
   mutation PrepareRecipeCollectionImport($spaceId: ID!, $files: [RecipeImportFileInput!]!) {
     prepareRecipeCollectionImport(spaceId: $spaceId, files: $files) {

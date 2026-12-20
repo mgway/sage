@@ -101,7 +101,7 @@ function EditRecipeContent() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">{recipe.draft ? 'Draft recipe' : 'Edit recipe'}</h1>
-          {reading ? <p className="text-sm text-slate-500">Reading the photos…</p> : null}
+          {reading ? <p className="text-sm text-slate-500">Reading the recipe…</p> : null}
           {recipe.importStatus === 'FAILED' && recipe.importError ? (
             <p className="text-sm text-red-600">{recipe.importError} You can fill the recipe in by hand.</p>
           ) : null}

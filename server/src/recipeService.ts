@@ -15,6 +15,7 @@ import {
 import {normalizeOriginalFileName} from './photoFileName.js';
 import {coverPhotoFrom, IMPORT_PHOTO_TAG} from './recipeCover.js';
 import {startRecipeImportJob} from './recipeImportStart.js';
+import {validateImportUrl} from './recipeImportUrl.js';
 import {normalizeQuantity, normalizeUnit, type Unit} from './units.js';
 import {Photos, Recipes} from './dynamoTable.js';
 
@@ -196,6 +197,44 @@ export async function startRecipeImport(spaceId: string, recipeId: string): Prom
         throw new GraphQLError(message);
     }
     return updated ?? recipe;
+}
+
+export async function importRecipeFromUrl(spaceId: string, url: string): Promise<RecipeType> {
+    let normalizedUrl: string;
+    try {
+        normalizedUrl = validateImportUrl(url);
+    } catch (error) {
+        throw new GraphQLError(error instanceof Error ? error.message : 'Enter a valid recipe URL');
+    }
+    const timestamp = nowIso();
+    const recipe = await Recipes.create({
+        id: ulid(),
+        spaceId,
+        title: 'Untitled recipe',
+        source: normalizedUrl,
+        importUrl: normalizedUrl,
+        tags: [],
+        ingredients: [],
+        steps: [],
+        draft: true,
+        importStatus: 'RUNNING',
+        createdAt: timestamp,
+        modifiedAt: timestamp,
+    });
+    try {
+        await startRecipeImportJob(spaceId, recipe.id);
+    } catch (error) {
+        const message = error instanceof Error ? error.message : 'Could not start recipe import';
+        await Recipes.update({
+            spaceId,
+            id: recipe.id,
+            importStatus: 'FAILED',
+            importError: message.slice(0, 500),
+            modifiedAt: nowIso(),
+        });
+        throw new GraphQLError(message);
+    }
+    return recipe;
 }
 
 export async function prepareRecipeCollectionImport(

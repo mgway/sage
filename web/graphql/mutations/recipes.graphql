@@ -41,6 +41,13 @@ mutation StartRecipeImport($spaceId: ID!, $recipeId: ID!) {
   }
 }
 
+mutation ImportRecipeFromUrl($spaceId: ID!, $url: String!) {
+  importRecipeFromUrl(spaceId: $spaceId, url: $url) {
+    id
+    importStatus
+  }
+}
+
 mutation PrepareRecipeCollectionImport($spaceId: ID!, $files: [RecipeImportFileInput!]!) {
   prepareRecipeCollectionImport(spaceId: $spaceId, files: $files) {
     recipes { id }
