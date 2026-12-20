@@ -138,7 +138,7 @@ function QuickAddGroceryInner() {
             <label className="block space-y-2 text-sm">
               <span className="font-medium">List</span>
               <select
-                className="h-10 w-full rounded-md border border-slate-200 bg-white px-3"
+                className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-base md:text-sm"
                 value={activeListId}
                 disabled={adding || lists.length === 0}
                 onChange={(event) => {
