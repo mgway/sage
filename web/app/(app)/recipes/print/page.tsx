@@ -103,8 +103,12 @@ function RecipePrintContent() {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={photo.url} alt="" className="mt-8 max-h-[28rem] w-full rounded-3xl object-cover" />
         ) : null}
-        <div className={size === 'card' ? 'mt-2 grid min-h-0 flex-1 grid-cols-2 gap-2' : 'mt-8 grid items-start gap-8 md:grid-cols-2 md:gap-0'}>
-          <section className={size === 'card' ? 'min-w-0' : 'ingredient-panel rounded-3xl bg-slate-100 px-6 py-7 md:mr-8'}>
+        <div className={size === 'card' ? 'mt-2 min-h-0 flex-1 flow-root' : 'mt-8 flow-root'}>
+          <section
+            className={size === 'card'
+              ? 'ingredient-panel float-left mb-1.5 mr-2.5 w-[42%] break-inside-avoid rounded-lg bg-slate-100 p-2'
+              : 'ingredient-panel mb-6 break-inside-avoid rounded-3xl bg-slate-100 px-6 py-7 md:float-left md:mb-4 md:mr-8 md:w-[42%] print:float-left print:mb-4 print:mr-8 print:w-[42%]'}
+          >
             <h2 className={size === 'card' ? 'font-serif text-sm' : 'text-center font-serif text-2xl tracking-wide'}>Ingredients</h2>
             <ul className={size === 'card' ? 'mt-1 space-y-1' : 'mt-6 space-y-2.5 text-[15px] leading-6'}>
               {ingredients.map((ingredient, index) => (
@@ -121,7 +125,7 @@ function RecipePrintContent() {
               ))}
             </ul>
           </section>
-          <section className={size === 'card' ? 'min-w-0' : 'md:border-l md:border-slate-200 md:pl-8 md:pr-2'}>
+          <section className={size === 'card' ? undefined : 'mt-8 md:mt-0 print:mt-0'}>
             <h2 className={size === 'card' ? 'font-serif text-sm' : 'text-center font-serif text-2xl tracking-wide'}>Directions</h2>
             <ol className={size === 'card' ? 'mt-1 space-y-1' : 'mt-6 space-y-4 text-[15px] leading-7'}>
               {steps.map((step, index) => (

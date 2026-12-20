@@ -132,4 +132,9 @@ body {
     overflow: visible !important;
     box-shadow: none !important;
   }
+
+  .ingredient-panel {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
