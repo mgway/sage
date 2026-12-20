@@ -51,6 +51,7 @@ function RecipeViewContent() {
   const ingredients = [...recipe.ingredients].sort((left, right) => left.position - right.position);
   const groceryItems = ingredients.filter((ingredient) => !ingredient.section);
   const steps = [...recipe.steps].sort((left, right) => left.position - right.position);
+  const sourceUrl = recipe.source ? parseSourceUrl(recipe.source) : null;
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
@@ -77,7 +78,15 @@ function RecipeViewContent() {
               {recipe.draft ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Draft</span> : null}
             </div>
             {recipe.source ? (
-              <p className="mt-3 text-xs font-medium uppercase tracking-[0.18em] text-slate-500">{recipe.source}</p>
+              <p className="mt-3 text-xs font-medium uppercase tracking-[0.18em] text-slate-500">
+                {sourceUrl ? (
+                  <a href={sourceUrl.href} target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-700">
+                    {sourceUrl.domain}
+                  </a>
+                ) : (
+                  recipe.source
+                )}
+              </p>
             ) : null}
           </div>
           <dl className="space-y-2 text-sm text-slate-700 sm:text-right">
@@ -149,6 +158,25 @@ function RecipeViewContent() {
       />
     </div>
   );
+}
+
+function parseSourceUrl(source: string): {href: string; domain: string} | null {
+  const trimmed = source.trim();
+  if (!trimmed) {
+    return null;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) {
+      return null;
+    }
+    return {
+      href: parsed.toString(),
+      domain: parsed.hostname.replace(/^www\./i, ''),
+    };
+  } catch {
+    return null;
+  }
 }
 
 function TimeFact({label, minutes}: {label: string; minutes: number}) {
