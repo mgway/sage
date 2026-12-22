@@ -1,7 +1,7 @@
 'use client';
 
 import {useQuery} from '@apollo/client/react';
-import {Clock, Users} from 'lucide-react';
+import {Clock, Pencil, Printer, Users} from 'lucide-react';
 import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
 import {Suspense, useState} from 'react';
@@ -62,11 +62,15 @@ function RecipeViewContent() {
           <Button type="button" variant="outline" disabled={groceryItems.length === 0} onClick={() => setGroceryOpen(true)}>
             Add to grocery list
           </Button>
-          <Button asChild variant="outline">
-            <Link href={`/recipes/print?id=${encodeURIComponent(recipe.id)}`}>Print</Link>
+          <Button asChild variant="outline" className="hidden px-2.5 sm:inline-flex" aria-label="Print recipe" title="Print recipe">
+            <Link href={`/recipes/print?id=${encodeURIComponent(recipe.id)}`}>
+              <Printer className="h-4 w-4" aria-hidden />
+            </Link>
           </Button>
-          <Button asChild>
-            <Link href={`/recipes/edit?id=${encodeURIComponent(recipe.id)}`}>Edit</Link>
+          <Button asChild className="px-2.5" aria-label="Edit recipe" title="Edit recipe">
+            <Link href={`/recipes/edit?id=${encodeURIComponent(recipe.id)}`}>
+              <Pencil className="h-4 w-4" aria-hidden />
+            </Link>
           </Button>
         </div>
       </div>

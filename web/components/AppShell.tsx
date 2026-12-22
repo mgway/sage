@@ -6,6 +6,7 @@ import {BookOpen, Menu, ShoppingCart, UsersRound, UtensilsCrossed} from 'lucide-
 import Link from 'next/link';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import {Suspense, useState} from 'react';
+import {KeepAwakeButton} from './KeepAwakeButton';
 import {QuickAddGroceryButton} from './QuickAddGroceryButton';
 import {SpaceSwitcher} from './SpaceSwitcher';
 import {ThemeToggle} from './ThemeToggle';
@@ -80,6 +81,7 @@ export function AppShell({children}: {children: React.ReactNode}) {
           </div>
           <div className="hidden md:block" />
           <div className="flex items-center gap-2">
+            <KeepAwakeButton />
             <QuickAddGroceryButton />
             <div className="hidden items-center gap-3 md:flex">
               <ThemeToggle />
