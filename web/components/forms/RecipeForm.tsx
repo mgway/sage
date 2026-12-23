@@ -26,6 +26,7 @@ import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
 import {Textarea} from '@/components/ui/textarea';
+import {formatDuration, parseDurationMinutes} from '@/lib/duration';
 import type {Recipe, RecipeWriteInput} from '@/lib/types';
 import {NO_UNIT, UNITS, formatQuantity, parseQuantityInput, unitLabel} from '@/lib/units';
 
@@ -76,8 +77,8 @@ export function RecipeForm({
     defaultValues: {
       title: initialValue?.title ?? '',
       servings: initialValue?.servings?.toString() ?? '',
-      prepMinutes: initialValue?.prepMinutes?.toString() ?? '',
-      cookMinutes: initialValue?.cookMinutes?.toString() ?? '',
+      prepMinutes: formatDuration(initialValue?.prepMinutes),
+      cookMinutes: formatDuration(initialValue?.cookMinutes),
       notes: initialValue?.notes ?? '',
       source: initialValue?.source ?? '',
       tags: initialValue?.tags.join(', ') ?? '',
@@ -219,10 +220,14 @@ export function RecipeForm({
       });
     }
     const servings = optionalWholeNumber(values.servings);
-    const prepMinutes = optionalWholeNumber(values.prepMinutes);
-    const cookMinutes = optionalWholeNumber(values.cookMinutes);
-    if (servings === undefined || prepMinutes === undefined || cookMinutes === undefined) {
-      form.setError('servings', {message: 'Times and servings must be positive whole numbers'});
+    const prepMinutes = parseDurationMinutes(values.prepMinutes);
+    const cookMinutes = parseDurationMinutes(values.cookMinutes);
+    if (servings === undefined) {
+      form.setError('servings', {message: 'Servings must be a positive whole number'});
+      return;
+    }
+    if (prepMinutes === undefined || cookMinutes === undefined) {
+      form.setError('servings', {message: 'Times must be minutes or a duration, such as 45 or 1h 30m'});
       return;
     }
     const payload: RecipeWriteInput = {
@@ -254,8 +259,14 @@ export function RecipeForm({
           <Input id="tags" disabled={disabled} placeholder="soup, weeknight" {...form.register('tags')} />
         </div>
         <div className="grid grid-cols-2 gap-4 md:col-span-2">
-          <NumberField id="prepMinutes" label="Prep minutes" disabled={disabled} register={form.register('prepMinutes')} />
-          <NumberField id="cookMinutes" label="Cook minutes" disabled={disabled} register={form.register('cookMinutes')} />
+          <div className="space-y-2">
+            <Label htmlFor="prepMinutes">Prep time</Label>
+            <Input id="prepMinutes" placeholder="30m or 1h 30m" disabled={disabled} {...form.register('prepMinutes')} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="cookMinutes">Cook time</Label>
+            <Input id="cookMinutes" placeholder="45m or 2h" disabled={disabled} {...form.register('cookMinutes')} />
+          </div>
         </div>
         <div className="space-y-2 md:col-span-2">
           <Label htmlFor="source">Source</Label>

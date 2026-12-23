@@ -14,6 +14,7 @@ import {RecipeTags} from '@/components/RecipeTags';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog';
 import {Input} from '@/components/ui/input';
+import {formatDuration} from '@/lib/duration';
 import {DELETE_RECIPE_MUTATION, RECIPES_QUERY} from '@/lib/graphqlDocuments';
 import {useSpace} from '@/lib/space';
 import type {RecipeSummary} from '@/lib/types';
@@ -36,6 +37,7 @@ export default function RecipesPage() {
   const [view, setView] = useState<ListView>('cards');
   const [search, setSearch] = useState('');
   const [tag, setTag] = useState('');
+  const [draftFilter, setDraftFilter] = useState<'all' | 'published' | 'draft'>('all');
   const [deleteTarget, setDeleteTarget] = useState<RecipeSummary | null>(null);
 
   useEffect(() => {
@@ -58,7 +60,8 @@ export default function RecipesPage() {
   const filtered = recipes.filter((recipe) => {
     const matchesSearch = recipe.title.toLowerCase().includes(search.trim().toLowerCase());
     const matchesTag = !tag || recipe.tags.some((recipeTag) => recipeTag.toLowerCase() === tag.toLowerCase());
-    return matchesSearch && matchesTag;
+    const matchesDraft = draftFilter === 'all' || (draftFilter === 'draft' ? recipe.draft : !recipe.draft);
+    return matchesSearch && matchesTag && matchesDraft;
   });
   const tagSections = useMemo(() => {
     const byTag = new Map<string, RecipeSummary[]>();
@@ -99,8 +102,8 @@ export default function RecipesPage() {
       accessorFn: (row) => row.tags.join(', '),
       cell: ({row}) => (row.original.tags.length > 0 ? <RecipeTags tags={row.original.tags} /> : '—'),
     },
-    {header: 'Prep', accessorFn: (row) => (row.prepMinutes ? `${row.prepMinutes} min` : '—')},
-    {header: 'Cook', accessorFn: (row) => (row.cookMinutes ? `${row.cookMinutes} min` : '—')},
+    {header: 'Prep', accessorFn: (row) => formatDuration(row.prepMinutes) || '—'},
+    {header: 'Cook', accessorFn: (row) => formatDuration(row.cookMinutes) || '—'},
     {header: 'Servings', accessorFn: (row) => row.servings ?? '—'},
     {
       id: 'actions',
@@ -147,7 +150,7 @@ export default function RecipesPage() {
       <div className="flex flex-wrap items-center gap-3">
         <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by title" className="max-w-sm" />
         <select
-          className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm"
+          className="h-10 rounded-md border border-slate-200 bg-white px-3 text-base md:text-sm"
           value={tag}
           onChange={(event) => setTag(event.target.value)}
           aria-label="Filter by tag"
@@ -156,6 +159,16 @@ export default function RecipesPage() {
           {tags.map((recipeTag) => (
             <option key={recipeTag} value={recipeTag}>{recipeTag}</option>
           ))}
+        </select>
+        <select
+          className="h-10 rounded-md border border-slate-200 bg-white px-3 text-base md:text-sm"
+          value={draftFilter}
+          onChange={(event) => setDraftFilter(event.target.value as 'all' | 'published' | 'draft')}
+          aria-label="Filter by status"
+        >
+          <option value="all">All statuses</option>
+          <option value="published">Published</option>
+          <option value="draft">Drafts</option>
         </select>
         <div className="ml-auto flex gap-1">
           <Button type="button" variant={view === 'cards' ? 'default' : 'outline'} size="sm" onClick={() => chooseView('cards')} aria-label="Card view">

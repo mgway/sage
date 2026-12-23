@@ -10,6 +10,7 @@ import {AddToMenuButton} from '@/components/AddToMenuButton';
 import {RecipeImage} from '@/components/RecipeImage';
 import {RecipeTags} from '@/components/RecipeTags';
 import {Button} from '@/components/ui/button';
+import {formatDuration} from '@/lib/duration';
 import {RECIPE_QUERY} from '@/lib/graphqlDocuments';
 import {ingredientLine} from '@/lib/ingredientLine';
 import {recipeDisplayPhotos} from '@/lib/recipePhoto';
@@ -184,12 +185,11 @@ function parseSourceUrl(source: string): {href: string; domain: string} | null {
 }
 
 function TimeFact({label, minutes}: {label: string; minutes: number}) {
-  const unit = minutes === 1 ? 'minute' : 'minutes';
   return (
     <div className="flex items-center gap-2 sm:justify-end">
       <Clock className="h-4 w-4" aria-hidden />
       <dt className="sr-only">{label}</dt>
-      <dd>{minutes} {unit} {label.toLowerCase()}</dd>
+      <dd>{formatDuration(minutes, 'long')} {label.toLowerCase()}</dd>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {useRouter, useSearchParams} from 'next/navigation';
 import {Suspense} from 'react';
 import {Button} from '@/components/ui/button';
+import {formatDuration} from '@/lib/duration';
 import {RECIPE_QUERY} from '@/lib/graphqlDocuments';
 import {ingredientLine} from '@/lib/ingredientLine';
 import {useSpace} from '@/lib/space';
@@ -93,8 +94,8 @@ function RecipePrintContent() {
           <p className={size === 'card' ? 'mt-1 text-[10px] text-slate-600' : 'mt-3 text-sm text-slate-700'}>
             {[
               recipe.servings ? `${recipe.servings} ${recipe.servings === 1 ? 'serving' : 'servings'}` : '',
-              recipe.prepMinutes ? `${recipe.prepMinutes} min prep` : '',
-              recipe.cookMinutes ? `${recipe.cookMinutes} min cook` : '',
+              recipe.prepMinutes ? `${formatDuration(recipe.prepMinutes)} prep` : '',
+              recipe.cookMinutes ? `${formatDuration(recipe.cookMinutes)} cook` : '',
               recipe.source ?? '',
             ].filter(Boolean).join(' · ')}
           </p>

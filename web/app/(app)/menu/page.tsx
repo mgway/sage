@@ -13,6 +13,7 @@ import {RecipeImage} from '@/components/RecipeImage';
 import {RecipeTags} from '@/components/RecipeTags';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog';
+import {formatDuration} from '@/lib/duration';
 import {CLEAR_MENU_MUTATION, MENU_QUERY, REMOVE_RECIPE_FROM_MENU_MUTATION} from '@/lib/graphqlDocuments';
 import {useSpace} from '@/lib/space';
 import type {Menu, MenuRecipe} from '@/lib/types';
@@ -59,8 +60,8 @@ export default function MenuPage() {
       accessorFn: (row) => row.tags.join(', '),
       cell: ({row}) => (row.original.tags.length > 0 ? <RecipeTags tags={row.original.tags} /> : '—'),
     },
-    {header: 'Prep', accessorFn: (row) => (row.prepMinutes ? `${row.prepMinutes} min` : '—')},
-    {header: 'Cook', accessorFn: (row) => (row.cookMinutes ? `${row.cookMinutes} min` : '—')},
+    {header: 'Prep', accessorFn: (row) => formatDuration(row.prepMinutes) || '—'},
+    {header: 'Cook', accessorFn: (row) => formatDuration(row.cookMinutes) || '—'},
     {header: 'Servings', accessorFn: (row) => row.servings ?? '—'},
     {
       id: 'actions',
