@@ -19,7 +19,7 @@ import {
 import {CSS} from '@dnd-kit/utilities';
 import {useMutation} from '@apollo/client/react';
 import {GripVertical, Pencil, Trash2} from 'lucide-react';
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {GroceryItemForm, GroceryLineAddForm, type GroceryItemFormValues} from '@/components/forms/GroceryItemForm';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog';
@@ -34,7 +34,19 @@ import {
 import type {GroceryItem} from '@/lib/types';
 import {formatAmount} from '@/lib/units';
 
-export function GroceryListEditor({spaceId, listId, items}: {spaceId: string; listId: string; items: GroceryItem[]}) {
+export function GroceryListEditor({
+  spaceId,
+  listId,
+  items,
+  heading,
+  actions,
+}: {
+  spaceId: string;
+  listId: string;
+  items: GroceryItem[];
+  heading?: ReactNode;
+  actions?: ReactNode;
+}) {
   const [rows, setRows] = useState(items);
   const [editing, setEditing] = useState<GroceryItem | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -184,35 +196,38 @@ export function GroceryListEditor({spaceId, listId, items}: {spaceId: string; li
   const checkedCount = rows.filter((row) => row.checked).length;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-slate-500">
-          {rows.length} items
-          {pendingSaves > 0 ? ' · Saving…' : ''}
-        </p>
-        <Button type="button" variant="outline" size="sm" disabled={checkedCount === 0} onClick={() => void clearChecked({variables: {spaceId, listId}})}>
-          Clear checked
-        </Button>
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        {heading}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" size="sm" disabled={checkedCount === 0} onClick={() => void clearChecked({variables: {spaceId, listId}})}>
+            Clear checked
+          </Button>
+          {actions}
+        </div>
       </div>
+      <div className="shrink-0 rounded-lg border border-slate-200 bg-white p-4">
+        <GroceryLineAddForm onSubmit={add} />
+      </div>
+      {pendingSaves > 0 ? <p className="text-sm text-slate-500">Saving…</p> : null}
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       {rows.length === 0 ? <p className="text-sm text-slate-500">This list is empty.</p> : null}
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(event) => void onDragEnd(event)}>
-        <SortableContext items={rows.map((row) => row.id)} strategy={verticalListSortingStrategy}>
-          <ul className="space-y-2">
-            {rows.map((item) => (
-              <SortableGroceryRow
-                key={item.id}
-                item={item}
-                onChecked={(checked) => setChecked(item.id, checked)}
-                onEdit={() => setEditing(item)}
-                onDelete={() => void deleteItem({variables: {spaceId, listId, itemId: item.id}})}
-              />
-            ))}
-          </ul>
-        </SortableContext>
-      </DndContext>
-      <div className="rounded-lg border border-slate-200 bg-white p-4">
-        <GroceryLineAddForm onSubmit={add} />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(event) => void onDragEnd(event)}>
+          <SortableContext items={rows.map((row) => row.id)} strategy={verticalListSortingStrategy}>
+            <ul className="space-y-2">
+              {rows.map((item) => (
+                <SortableGroceryRow
+                  key={item.id}
+                  item={item}
+                  onChecked={(checked) => setChecked(item.id, checked)}
+                  onEdit={() => setEditing(item)}
+                  onDelete={() => void deleteItem({variables: {spaceId, listId, itemId: item.id}})}
+                />
+              ))}
+            </ul>
+          </SortableContext>
+        </DndContext>
       </div>
       <Dialog open={Boolean(editing)} onOpenChange={(open) => { if (!open) setEditing(null); }}>
         <DialogContent>

@@ -52,21 +52,40 @@ function GroceryListContent() {
     return <p className="text-sm text-slate-500">Missing list.</p>;
   }
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <Link href="/grocery" className="text-sm text-slate-500 hover:underline">All lists</Link>
-          <h1 className="text-2xl font-semibold">{list?.name ?? 'Grocery list'}</h1>
-        </div>
-        <Button type="button" variant="outline" size="sm" className="gap-2" disabled={!selectedSpaceId || refreshing} onClick={() => void refresh()}>
-          <RefreshCw className={refreshing ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
-          Refresh
-        </Button>
-      </div>
+    <div className="mx-auto flex h-[calc(100dvh-6rem)] max-w-3xl flex-col gap-4 md:h-[calc(100dvh-8rem)]">
       {refreshError ? <p className="text-sm text-red-600">{refreshError}</p> : null}
       {error && !list ? <p className="text-sm text-red-600">{error.message}</p> : null}
       {loading && !list ? <p className="text-sm text-slate-500">Loading list...</p> : null}
-      {list && selectedSpaceId ? <GroceryListEditor spaceId={selectedSpaceId} listId={list.id} items={list.items} /> : null}
+      {list && selectedSpaceId ? (
+        <GroceryListEditor
+          spaceId={selectedSpaceId}
+          listId={list.id}
+          items={list.items}
+          heading={(
+            <div>
+              <Link href="/grocery" className="text-sm text-slate-500 hover:underline">All lists</Link>
+              <h1 className="text-2xl font-semibold">{list.name}</h1>
+            </div>
+          )}
+          actions={(
+            <Button type="button" variant="outline" size="sm" className="gap-2" disabled={refreshing} onClick={() => void refresh()}>
+              <RefreshCw className={refreshing ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
+              Refresh
+            </Button>
+          )}
+        />
+      ) : (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <Link href="/grocery" className="text-sm text-slate-500 hover:underline">All lists</Link>
+            <h1 className="text-2xl font-semibold">Grocery list</h1>
+          </div>
+          <Button type="button" variant="outline" size="sm" className="gap-2" disabled={!selectedSpaceId || refreshing} onClick={() => void refresh()}>
+            <RefreshCw className={refreshing ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
+            Refresh
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

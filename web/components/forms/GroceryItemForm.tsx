@@ -52,12 +52,12 @@ export function GroceryLineAddForm({
   return (
     <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-wrap items-end gap-3">
       <div className="min-w-[16rem] flex-1 space-y-2">
-        <Label htmlFor="grocery-line">Add an item</Label>
         <Input
           id="grocery-line"
           value={line}
           disabled={disabled}
-          placeholder="1.5 lbs ground beef -- 80/20"
+          aria-label="Add an item"
+          placeholder="Add an item"
           onChange={(event) => setLine(event.target.value)}
         />
         {error ? <p className="text-sm text-red-600">{error}</p> : null}
