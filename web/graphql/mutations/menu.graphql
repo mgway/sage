@@ -9,3 +9,10 @@ mutation RemoveRecipeFromMenu($spaceId: ID!, $recipeId: ID!) {
 mutation ClearMenu($spaceId: ID!) {
   clearMenu(spaceId: $spaceId) { recipes { id } }
 }
+
+mutation MarkMenuRecipesGroceryAdded($spaceId: ID!, $recipeIds: [ID!]!) {
+  markMenuRecipesGroceryAdded(spaceId: $spaceId, recipeIds: $recipeIds) {
+    recipes { id }
+    ingredients { id name quantity unit }
+  }
+}

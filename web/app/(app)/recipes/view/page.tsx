@@ -1,6 +1,6 @@
 'use client';
 
-import {useQuery} from '@apollo/client/react';
+import {useMutation, useQuery} from '@apollo/client/react';
 import {Clock, Pencil, Printer, Users} from 'lucide-react';
 import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
@@ -12,7 +12,7 @@ import {RecipeImage} from '@/components/RecipeImage';
 import {RecipeTags} from '@/components/RecipeTags';
 import {Button} from '@/components/ui/button';
 import {formatDuration} from '@/lib/duration';
-import {RECIPE_QUERY} from '@/lib/graphqlDocuments';
+import {MARK_MENU_RECIPES_GROCERY_ADDED_MUTATION, MENU_QUERY, RECIPE_QUERY} from '@/lib/graphqlDocuments';
 import {ingredientLine} from '@/lib/ingredientLine';
 import {recipeDisplayPhotos} from '@/lib/recipePhoto';
 import {useSpace} from '@/lib/space';
@@ -31,6 +31,9 @@ function RecipeViewContent() {
   const id = params.get('id');
   const {selectedSpaceId} = useSpace();
   const [groceryOpen, setGroceryOpen] = useState(false);
+  const [markGroceryAdded] = useMutation(MARK_MENU_RECIPES_GROCERY_ADDED_MUTATION, {
+    refetchQueries: selectedSpaceId ? [{query: MENU_QUERY, variables: {spaceId: selectedSpaceId}}] : [],
+  });
   const {data, loading, error} = useQuery<{recipe: Recipe | null}>(RECIPE_QUERY, {
     variables: {spaceId: selectedSpaceId ?? '', id: id ?? ''},
     skip: !selectedSpaceId || !id,
@@ -169,6 +172,7 @@ function RecipeViewContent() {
         description={`Quantities are added as written${recipe.servings ? ` (serves ${recipe.servings})` : ''}. Preparation notes stay on the recipe. Basic ingredients start unchecked.`}
         open={groceryOpen}
         onOpenChange={setGroceryOpen}
+        onAdded={() => markGroceryAdded({variables: {spaceId: selectedSpaceId, recipeIds: [recipe.id]}}).then(() => undefined)}
       />
     </div>
   );

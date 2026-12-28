@@ -14,7 +14,7 @@ import {RecipeTags} from '@/components/RecipeTags';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog';
 import {formatDuration} from '@/lib/duration';
-import {CLEAR_MENU_MUTATION, MENU_QUERY, REMOVE_RECIPE_FROM_MENU_MUTATION} from '@/lib/graphqlDocuments';
+import {CLEAR_MENU_MUTATION, MARK_MENU_RECIPES_GROCERY_ADDED_MUTATION, MENU_QUERY, REMOVE_RECIPE_FROM_MENU_MUTATION} from '@/lib/graphqlDocuments';
 import {useSpace} from '@/lib/space';
 import type {Menu, MenuRecipe} from '@/lib/types';
 
@@ -30,6 +30,7 @@ export default function MenuPage() {
   const refetch = selectedSpaceId ? [{query: MENU_QUERY, variables: {spaceId: selectedSpaceId}}] : [];
   const [removeRecipe] = useMutation(REMOVE_RECIPE_FROM_MENU_MUTATION, {refetchQueries: refetch});
   const [clearMenu, {loading: clearing}] = useMutation(CLEAR_MENU_MUTATION, {refetchQueries: refetch});
+  const [markGroceryAdded] = useMutation(MARK_MENU_RECIPES_GROCERY_ADDED_MUTATION, {refetchQueries: refetch});
   const [view, setView] = useState<'cards' | 'table'>('cards');
   const [groceryOpen, setGroceryOpen] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -180,9 +181,10 @@ export default function MenuPage() {
         <AddToGroceryDialog
           spaceId={selectedSpaceId}
           items={ingredients}
-          description="Matching ingredients from every recipe on the menu are combined. Quantities are added as written. Preparation notes stay on the recipes. Basic ingredients start unchecked."
+          description="Matching ingredients from recipes that have not been added yet are combined. Quantities are added as written. Preparation notes stay on the recipes. Basic ingredients start unchecked."
           open={groceryOpen}
           onOpenChange={setGroceryOpen}
+          onAdded={() => markGroceryAdded({variables: {spaceId: selectedSpaceId, recipeIds: recipes.map((recipe) => recipe.id)}}).then(() => undefined)}
         />
       ) : null}
       <Dialog open={confirmClear} onOpenChange={setConfirmClear}>

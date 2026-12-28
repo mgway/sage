@@ -53,6 +53,7 @@ const schema = {
             deletedAt: {type: String},
             basicIngredients: {type: Array, items: {type: String}},
             menuRecipeIds: {type: Array, items: {type: String}},
+            menuGroceryAddedRecipeIds: {type: Array, items: {type: String}},
         },
         spaceUser: {
             type: {type: String, value: 'spaceUser', required: true},

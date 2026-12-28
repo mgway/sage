@@ -272,6 +272,7 @@ type Mutation {
     addRecipeToMenu(spaceId: ID!, recipeId: ID!): Menu!
     removeRecipeFromMenu(spaceId: ID!, recipeId: ID!): Menu!
     clearMenu(spaceId: ID!): Menu!
+    markMenuRecipesGroceryAdded(spaceId: ID!, recipeIds: [ID!]!): Menu!
 
     addBasicIngredient(spaceId: ID!, name: String!): [String!]!
     removeBasicIngredient(spaceId: ID!, name: String!): [String!]!

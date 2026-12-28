@@ -15,12 +15,14 @@ export function AddToGroceryDialog({
   description,
   open,
   onOpenChange,
+  onAdded,
 }: {
   spaceId: string;
   items: GroceryAddItem[];
   description: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onAdded?: () => Promise<void> | void;
 }) {
   const {data} = useQuery<{groceryLists: GroceryListSummary[]}>(GROCERY_LISTS_QUERY, {
     variables: {spaceId},
@@ -83,6 +85,7 @@ export function AddToGroceryDialog({
       },
       refetchQueries: [{query: GROCERY_LIST_QUERY, variables: {spaceId, id: activeListId}}],
     });
+    await onAdded?.();
     onOpenChange(false);
   }
 

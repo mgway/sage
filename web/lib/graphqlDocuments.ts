@@ -111,6 +111,15 @@ export const CLEAR_MENU_MUTATION = gql`
   }
 `;
 
+export const MARK_MENU_RECIPES_GROCERY_ADDED_MUTATION = gql`
+  mutation MarkMenuRecipesGroceryAdded($spaceId: ID!, $recipeIds: [ID!]!) {
+    markMenuRecipesGroceryAdded(spaceId: $spaceId, recipeIds: $recipeIds) {
+      recipes { id }
+      ingredients { id name quantity unit }
+    }
+  }
+`;
+
 export const BASIC_INGREDIENTS_QUERY = gql`
   query BasicIngredients($spaceId: ID!) {
     basicIngredients(spaceId: $spaceId)

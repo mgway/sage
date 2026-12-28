@@ -1,6 +1,11 @@
 import {GraphQLError} from 'graphql';
 import {addBasicIngredient, removeBasicIngredient} from '../basicIngredients.js';
-import {addRecipeToMenu as saveRecipeOnMenu, clearMenu as clearSpaceMenu, removeRecipeFromMenu as dropRecipeFromMenu} from '../menu.js';
+import {
+    addRecipeToMenu as saveRecipeOnMenu,
+    clearMenu as clearSpaceMenu,
+    markMenuRecipesGroceryAdded,
+    removeRecipeFromMenu as dropRecipeFromMenu,
+} from '../menu.js';
 import {
     addGroceryItems,
     clearCheckedGroceryItems,
@@ -216,6 +221,14 @@ export const mutationResolvers = {
         async clearMenu(_: unknown, {spaceId}: SpaceId, context: GraphQLContext) {
             await requireSpaceMember(context, spaceId);
             return clearSpaceMenu(spaceId);
+        },
+        async markMenuRecipesGroceryAdded(
+            _: unknown,
+            {spaceId, recipeIds}: SpaceId & {recipeIds: string[]},
+            context: GraphQLContext,
+        ) {
+            await requireSpaceMember(context, spaceId);
+            return markMenuRecipesGroceryAdded(spaceId, recipeIds);
         },
         async addBasicIngredient(_: unknown, {spaceId, name}: SpaceId & {name: string}, context: GraphQLContext) {
             await requireSpaceMember(context, spaceId);
