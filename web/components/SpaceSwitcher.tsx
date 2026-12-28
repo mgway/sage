@@ -1,30 +1,22 @@
 'use client';
 
-import {useMutation} from '@apollo/client/react';
-import {zodResolver} from '@hookform/resolvers/zod';
-import {useState} from 'react';
-import {useForm} from 'react-hook-form';
-import {z} from 'zod';
 import {Button} from './ui/button';
-import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger} from './ui/dialog';
-import {Input} from './ui/input';
-import {Label} from './ui/label';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from './ui/select';
 import {ThemeToggle} from './ThemeToggle';
-import {CREATE_SPACE_MUTATION, CURRENT_USER_QUERY} from '@/lib/graphqlDocuments';
+import Link from 'next/link';
 import {useSpace} from '@/lib/space';
 import {cn} from '@/lib/utils';
 
-const schema = z.object({name: z.string().min(1, 'Name is required')});
-type FormValues = z.infer<typeof schema>;
-
-export function SpaceSwitcher({className, selectTriggerClassName}: {className?: string; selectTriggerClassName?: string} = {}) {
+export function SpaceSwitcher({
+  className,
+  selectTriggerClassName,
+  onNavigate,
+}: {
+  className?: string;
+  selectTriggerClassName?: string;
+  onNavigate?: () => void;
+} = {}) {
   const {memberships, selectedSpaceId, selectSpace} = useSpace();
-  const [createOpen, setCreateOpen] = useState(false);
-  const [createSpace, {loading: creating}] = useMutation<{createSpace?: {id: string} | null}>(CREATE_SPACE_MUTATION, {
-    refetchQueries: [{query: CURRENT_USER_QUERY}],
-  });
-  const form = useForm<FormValues>({resolver: zodResolver(schema), defaultValues: {name: ''}});
 
   if (memberships.length === 0) {
     return (
@@ -32,16 +24,6 @@ export function SpaceSwitcher({className, selectTriggerClassName}: {className?: 
         No spaces found for this account.
       </div>
     );
-  }
-
-  async function onCreate(values: FormValues) {
-    const {data} = await createSpace({variables: {name: values.name.trim()}});
-    const newId = data?.createSpace?.id;
-    form.reset({name: ''});
-    setCreateOpen(false);
-    if (newId) {
-      selectSpace(newId);
-    }
   }
 
   return (
@@ -58,28 +40,9 @@ export function SpaceSwitcher({className, selectTriggerClassName}: {className?: 
           ))}
         </SelectContent>
       </Select>
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogTrigger asChild>
-          <Button type="button" variant="outline" size="sm">New space</Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Create space</DialogTitle>
-            <DialogDescription>Add another space. You will be the owner.</DialogDescription>
-          </DialogHeader>
-          <form onSubmit={form.handleSubmit(onCreate)} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="new-space-name">Space name</Label>
-              <Input id="new-space-name" {...form.register('name')} placeholder="e.g. Weeknight kitchen" />
-              {form.formState.errors.name ? <p className="text-sm text-red-600">{form.formState.errors.name.message}</p> : null}
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={creating}>{creating ? 'Creating…' : 'Create'}</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <Button asChild variant="outline" size="sm">
+        <Link href="/space" onClick={onNavigate}>Manage space</Link>
+      </Button>
     </div>
   );
 }

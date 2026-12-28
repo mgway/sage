@@ -2,7 +2,7 @@
 
 import {useQuery} from '@apollo/client/react';
 import {signOut} from 'aws-amplify/auth';
-import {BookOpen, Menu, ShoppingCart, UsersRound, UtensilsCrossed} from 'lucide-react';
+import {BookOpen, Menu, ShoppingCart, UtensilsCrossed} from 'lucide-react';
 import Link from 'next/link';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import {Suspense, useState} from 'react';
@@ -21,7 +21,6 @@ const navItems = [
   {href: '/menu', label: 'Menu', icon: UtensilsCrossed},
   {href: '/recipes', label: 'Recipes', icon: BookOpen},
   {href: '/grocery', label: 'Grocery', icon: ShoppingCart},
-  {href: '/space', label: 'Space', icon: UsersRound},
 ];
 
 export function AppShell({children}: {children: React.ReactNode}) {
@@ -47,6 +46,9 @@ export function AppShell({children}: {children: React.ReactNode}) {
         <nav className="mt-8 grid min-h-0 flex-1 content-start gap-1 overflow-y-auto">
           <SideNav pathname={pathname} />
         </nav>
+        <div className="mt-4 shrink-0 border-t border-slate-200 pt-4">
+          <SpaceSwitcher className="flex-col items-stretch gap-3 [&_button]:w-full" selectTriggerClassName="w-full min-w-0" />
+        </div>
       </aside>
       <div className="app-frame md:pl-64">
         <header className="app-chrome sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 md:px-8">
@@ -57,18 +59,18 @@ export function AppShell({children}: {children: React.ReactNode}) {
                   <Menu className="h-5 w-5" />
                 </Button>
               </DialogTrigger>
-              <DialogContent className="left-0 top-0 h-full w-80 max-w-[85vw] translate-x-0 translate-y-0 content-start overflow-y-auto rounded-none border-y-0 border-l-0 p-4">
+              <DialogContent className="left-0 top-0 flex h-full w-80 max-w-[85vw] translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-y-0 border-l-0 p-4">
                 <DialogHeader>
                   <DialogTitle className="flex items-center gap-2 text-left">
                     <SageMark />
                     Sage
                   </DialogTitle>
                 </DialogHeader>
-                <nav className="mt-6 grid gap-1">
+                <nav className="mt-6 grid min-h-0 flex-1 content-start gap-1 overflow-y-auto">
                   <SideNav pathname={pathname} onNavigate={() => setMobileNavOpen(false)} />
                 </nav>
-                <div className="mt-6 space-y-4 border-t border-slate-200 pt-4">
-                  <SpaceSwitcher className="flex-col items-stretch gap-3 [&_button]:w-full" selectTriggerClassName="w-full min-w-0" />
+                <div className="mt-4 shrink-0 space-y-4 border-t border-slate-200 pt-4">
+                  <SpaceSwitcher className="flex-col items-stretch gap-3 [&_button]:w-full" selectTriggerClassName="w-full min-w-0" onNavigate={() => setMobileNavOpen(false)} />
                   <ThemeToggle showLabel />
                   <Button variant="outline" className="w-full justify-center" onClick={handleSignOut}>Sign out</Button>
                 </div>
@@ -85,7 +87,6 @@ export function AppShell({children}: {children: React.ReactNode}) {
             <QuickAddGroceryButton />
             <div className="hidden items-center gap-3 md:flex">
               <ThemeToggle />
-              <SpaceSwitcher />
               <Button variant="outline" size="sm" onClick={handleSignOut}>Sign out</Button>
             </div>
           </div>
