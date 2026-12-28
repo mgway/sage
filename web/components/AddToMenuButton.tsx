@@ -51,17 +51,34 @@ export function AddToMenuButton({
     );
   }
 
-  const className = appearance === 'overlay'
-    ? cn(
-        'absolute right-2 top-2 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full shadow-sm disabled:cursor-default',
-        onMenu ? 'bg-sage-700 text-white' : 'bg-white/95 text-slate-800 hover:bg-white',
-      )
-    : cn('inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md hover:bg-slate-100 disabled:cursor-default', onMenu ? 'text-sage-700' : 'text-slate-700');
+  if (appearance === 'inline') {
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="px-2.5"
+        aria-label={label}
+        title={error ?? label}
+        disabled={onMenu || loading}
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          void add();
+        }}
+      >
+        {onMenu ? <Check className="h-4 w-4" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />}
+      </Button>
+    );
+  }
 
   return (
     <button
       type="button"
-      className={className}
+      className={cn(
+        'absolute right-2 top-2 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full shadow-sm disabled:cursor-default',
+        onMenu ? 'bg-sage-700 text-white' : 'bg-white/95 text-[#1c1814] hover:bg-white',
+      )}
       aria-label={label}
       title={error ?? label}
       disabled={onMenu || loading}

@@ -2,7 +2,7 @@
 
 import {useMutation, useQuery} from '@apollo/client/react';
 import type {ColumnDef} from '@tanstack/react-table';
-import {LayoutGrid, Table2, Tags} from 'lucide-react';
+import {LayoutGrid, Pencil, Table2, Tags, Trash2} from 'lucide-react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect, useMemo, useState} from 'react';
@@ -113,10 +113,21 @@ export default function RecipesPage() {
           {selectedSpaceId ? (
             <AddToMenuButton spaceId={selectedSpaceId} recipeId={row.original.id} title={row.original.title} appearance="inline" />
           ) : null}
-          <Button asChild variant="outline" size="sm">
-            <Link href={recipeHref(row.original, true)}>Edit</Link>
+          <Button asChild variant="outline" size="sm" className="px-2.5" aria-label={`Edit ${row.original.title}`} title="Edit">
+            <Link href={recipeHref(row.original, true)}>
+              <Pencil className="h-4 w-4" aria-hidden />
+            </Link>
           </Button>
-          <Button variant="destructive" size="sm" onClick={() => setDeleteTarget(row.original)}>Delete</Button>
+          <Button
+            variant="destructive"
+            size="sm"
+            className="px-2.5"
+            aria-label={`Delete ${row.original.title}`}
+            title="Delete"
+            onClick={() => setDeleteTarget(row.original)}
+          >
+            <Trash2 className="h-4 w-4" aria-hidden />
+          </Button>
         </div>
       ),
     },
