@@ -1,7 +1,7 @@
 'use client';
 
 import {useMutation, useQuery} from '@apollo/client/react';
-import {ShoppingBasket} from 'lucide-react';
+import {GroceryCartPlusIcon} from '@/components/GroceryCartPlusIcon';
 import {usePathname, useSearchParams} from 'next/navigation';
 import {Suspense, useEffect, useState, type FormEvent} from 'react';
 import {Button} from '@/components/ui/button';
@@ -112,7 +112,7 @@ function QuickAddGroceryInner() {
         title="Add item to grocery list"
         onClick={() => setOpen(true)}
       >
-        <ShoppingBasket className="h-5 w-5" aria-hidden />
+        <GroceryCartPlusIcon className="h-5 w-5" />
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

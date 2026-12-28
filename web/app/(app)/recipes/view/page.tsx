@@ -6,6 +6,7 @@ import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
 import {Suspense, useState} from 'react';
 import {AddToGroceryDialog} from '@/components/AddToGroceryDialog';
+import {GroceryCartPlusIcon} from '@/components/GroceryCartPlusIcon';
 import {AddToMenuButton} from '@/components/AddToMenuButton';
 import {RecipeImage} from '@/components/RecipeImage';
 import {RecipeTags} from '@/components/RecipeTags';
@@ -60,8 +61,16 @@ function RecipeViewContent() {
         <Link href="/recipes" className="text-sm text-slate-500 hover:underline">All recipes</Link>
         <div className="flex flex-wrap items-center gap-2">
           <AddToMenuButton spaceId={selectedSpaceId} recipeId={recipe.id} title={recipe.title} appearance="labeled" />
-          <Button type="button" variant="outline" disabled={groceryItems.length === 0} onClick={() => setGroceryOpen(true)}>
-            Add to grocery list
+          <Button
+            type="button"
+            variant="outline"
+            className="px-2.5"
+            aria-label="Add to grocery list"
+            title="Add to grocery list"
+            disabled={groceryItems.length === 0}
+            onClick={() => setGroceryOpen(true)}
+          >
+            <GroceryCartPlusIcon className="h-4 w-4" />
           </Button>
           <Button asChild variant="outline" className="hidden px-2.5 sm:inline-flex" aria-label="Print recipe" title="Print recipe">
             <Link href={`/recipes/print?id=${encodeURIComponent(recipe.id)}`}>

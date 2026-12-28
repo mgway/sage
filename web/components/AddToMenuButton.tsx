@@ -1,8 +1,9 @@
 'use client';
 
 import {useMutation, useQuery} from '@apollo/client/react';
-import {Check, Plus} from 'lucide-react';
+import {Check} from 'lucide-react';
 import {useState} from 'react';
+import {MenuUtensilsPlusIcon} from '@/components/MenuUtensilsPlusIcon';
 import {Button} from '@/components/ui/button';
 import {ADD_RECIPE_TO_MENU_MUTATION, MENU_QUERY} from '@/lib/graphqlDocuments';
 import type {Menu} from '@/lib/types';
@@ -43,8 +44,16 @@ export function AddToMenuButton({
   if (appearance === 'labeled') {
     return (
       <span className="inline-flex flex-col items-end gap-1">
-        <Button type="button" variant="outline" disabled={onMenu || loading} onClick={() => void add()}>
-          {onMenu ? 'On menu' : 'Add to menu'}
+        <Button
+          type="button"
+          variant="outline"
+          className="px-2.5"
+          aria-label={label}
+          title={error ?? label}
+          disabled={onMenu || loading}
+          onClick={() => void add()}
+        >
+          {onMenu ? <Check className="h-4 w-4" aria-hidden /> : <MenuUtensilsPlusIcon className="h-4 w-4" />}
         </Button>
         {error ? <span className="text-xs text-red-600">{error}</span> : null}
       </span>
@@ -67,7 +76,7 @@ export function AddToMenuButton({
           void add();
         }}
       >
-        {onMenu ? <Check className="h-4 w-4" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />}
+        {onMenu ? <Check className="h-4 w-4" aria-hidden /> : <MenuUtensilsPlusIcon className="h-4 w-4" />}
       </Button>
     );
   }
@@ -88,7 +97,7 @@ export function AddToMenuButton({
         void add();
       }}
     >
-      {onMenu ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+      {onMenu ? <Check className="h-4 w-4" /> : <MenuUtensilsPlusIcon className="h-4 w-4" />}
     </button>
   );
 }
