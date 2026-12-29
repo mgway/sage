@@ -229,6 +229,7 @@ type Query {
 }
 
 type Mutation {
+    modifyCurrentUser(displayName: String!): User!
     createSpace(name: String!): Space!
     modifySpace(spaceId: ID!, name: String!): Space!
     deleteSpace(spaceId: ID!): Boolean!

@@ -1,0 +1,7 @@
+mutation ModifyCurrentUser($displayName: String!) {
+  modifyCurrentUser(displayName: $displayName) {
+    id
+    displayName
+    email
+  }
+}

@@ -19,6 +19,16 @@ const RECIPE_FIELDS = `
   photos { id url thumbnailUrl position tags }
 `;
 
+export const MODIFY_CURRENT_USER_MUTATION = gql`
+  mutation ModifyCurrentUser($displayName: String!) {
+    modifyCurrentUser(displayName: $displayName) {
+      id
+      displayName
+      email
+    }
+  }
+`;
+
 export const CURRENT_USER_QUERY = gql`
   query CurrentUser {
     currentUser {

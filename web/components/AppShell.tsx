@@ -6,6 +6,7 @@ import {BookOpen, Menu, ShoppingCart, UtensilsCrossed} from 'lucide-react';
 import Link from 'next/link';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import {Suspense, useState} from 'react';
+import {AccountMenu} from './AccountMenu';
 import {KeepAwakeButton} from './KeepAwakeButton';
 import {QuickAddGroceryButton} from './QuickAddGroceryButton';
 import {SpaceSwitcher} from './SpaceSwitcher';
@@ -72,7 +73,7 @@ export function AppShell({children}: {children: React.ReactNode}) {
                 <div className="mt-4 shrink-0 space-y-4 border-t border-slate-200 pt-4">
                   <SpaceSwitcher className="flex-col items-stretch gap-3 [&_button]:w-full" selectTriggerClassName="w-full min-w-0" onNavigate={() => setMobileNavOpen(false)} />
                   <ThemeToggle showLabel />
-                  <Button variant="outline" className="w-full justify-center" onClick={handleSignOut}>Sign out</Button>
+                  <AccountMenu fullWidth menuPlacement="up" onSignOut={() => void handleSignOut()} onNavigate={() => setMobileNavOpen(false)} />
                 </div>
               </DialogContent>
             </Dialog>
@@ -87,7 +88,7 @@ export function AppShell({children}: {children: React.ReactNode}) {
             <QuickAddGroceryButton />
             <div className="hidden items-center gap-3 md:flex">
               <ThemeToggle />
-              <Button variant="outline" size="sm" onClick={handleSignOut}>Sign out</Button>
+              <AccountMenu onSignOut={() => void handleSignOut()} />
             </div>
           </div>
         </header>

@@ -31,6 +31,7 @@ import {
     startRecipeImport,
     type RecipeWrite,
 } from '../recipeService.js';
+import {modifyCurrentUser} from '../userService.js';
 import {
     createSpace,
     deleteSpace,
@@ -53,6 +54,9 @@ function userId(context: GraphQLContext): string {
 
 export const mutationResolvers = {
     Mutation: {
+        async modifyCurrentUser(_: unknown, {displayName}: {displayName: string}, context: GraphQLContext) {
+            return modifyCurrentUser(userId(context), displayName);
+        },
         async createSpace(_: unknown, {name}: {name: string}, context: GraphQLContext) {
             return createSpace(userId(context), name);
         },
