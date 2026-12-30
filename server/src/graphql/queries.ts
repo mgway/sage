@@ -1,6 +1,7 @@
 import {GraphQLError} from 'graphql';
 import {listBasicIngredients} from '../basicIngredients.js';
 import {menuForSpace} from '../menu.js';
+import {sharedRecipe} from '../recipeService.js';
 import type {GraphQLContext} from './context.js';
 import {activeOnly, activeOrNull} from './helpers.js';
 import {requireSpaceMember} from './spaceAccess.js';
@@ -26,6 +27,9 @@ export const queryResolvers = {
         async recipe(_: unknown, {spaceId, id}: {spaceId: string; id: string}, context: GraphQLContext) {
             await requireSpaceMember(context, spaceId);
             return activeOrNull(await context.models.recipes.get({spaceId, id}));
+        },
+        async sharedRecipe(_: unknown, {token}: {token: string}) {
+            return sharedRecipe(token);
         },
         async groceryLists(_: unknown, {spaceId}: {spaceId: string}, context: GraphQLContext) {
             await requireSpaceMember(context, spaceId);

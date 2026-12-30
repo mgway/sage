@@ -18,6 +18,10 @@ export function groceryListPath(id: string): string {
   return `/grocery/list/${encodeURIComponent(id)}/`;
 }
 
+export function recipeSharePath(token: string): string {
+  return `/recipes/share/${encodeURIComponent(token)}/`;
+}
+
 export function routeIdFromPath(pathname: string, prefix: string): string | null {
   const path = pathname.replace(/\/+$/, '') || '/';
   const base = prefix.replace(/\/+$/, '');

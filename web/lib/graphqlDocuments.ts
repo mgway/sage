@@ -82,6 +82,31 @@ export const RECIPE_QUERY = gql`
   }
 `;
 
+export const SHARED_RECIPE_QUERY = gql`
+  query SharedRecipe($token: ID!) {
+    sharedRecipe(token: $token) {
+      ${RECIPE_FIELDS}
+    }
+  }
+`;
+
+export const SHARE_RECIPE_MUTATION = gql`
+  mutation ShareRecipe($spaceId: ID!, $id: ID!) {
+    shareRecipe(spaceId: $spaceId, id: $id) {
+      id
+      shareToken
+    }
+  }
+`;
+
+export const COPY_SHARED_RECIPE_MUTATION = gql`
+  mutation CopySharedRecipe($token: ID!, $spaceId: ID!) {
+    copySharedRecipe(token: $token, spaceId: $spaceId) {
+      id
+    }
+  }
+`;
+
 export const MENU_QUERY = gql`
   query Menu($spaceId: ID!) {
     menu(spaceId: $spaceId) {

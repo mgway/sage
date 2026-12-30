@@ -18,8 +18,10 @@ import {
 } from '../groceryService.js';
 import {
     confirmRecipePhotoUpload,
+    copySharedRecipe,
     createRecipe,
     deleteRecipe,
+    shareRecipe,
     importRecipeFromUrl,
     modifyRecipe,
     prepareRecipeCollectionImport,
@@ -92,6 +94,14 @@ export const mutationResolvers = {
         async deleteRecipe(_: unknown, {spaceId, id}: SpaceId & {id: string}, context: GraphQLContext) {
             await requireSpaceMember(context, spaceId);
             return deleteRecipe(spaceId, id);
+        },
+        async shareRecipe(_: unknown, {spaceId, id}: SpaceId & {id: string}, context: GraphQLContext) {
+            await requireSpaceMember(context, spaceId);
+            return shareRecipe(spaceId, id);
+        },
+        async copySharedRecipe(_: unknown, {token, spaceId}: {token: string; spaceId: string}, context: GraphQLContext) {
+            await requireSpaceMember(context, spaceId);
+            return copySharedRecipe(token, spaceId);
         },
         async prepareRecipeImport(
             _: unknown,

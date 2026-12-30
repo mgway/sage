@@ -112,6 +112,7 @@ type Recipe {
     draft: Boolean!
     importStatus: RecipeImportStatus
     importError: String
+    shareToken: String
     createdAt: DateTimeISO
     modifiedAt: DateTimeISO
 }
@@ -222,6 +223,7 @@ type Query {
     space(spaceId: ID!): Space
     recipes(spaceId: ID!): [Recipe!]!
     recipe(spaceId: ID!, id: ID!): Recipe
+    sharedRecipe(token: ID!): Recipe
     groceryLists(spaceId: ID!): [GroceryList!]!
     groceryList(spaceId: ID!, id: ID!): GroceryList
     basicIngredients(spaceId: ID!): [String!]!
@@ -240,6 +242,8 @@ type Mutation {
     createRecipe(spaceId: ID!, input: RecipeInput!): Recipe!
     modifyRecipe(spaceId: ID!, id: ID!, input: RecipeInput!): Recipe!
     deleteRecipe(spaceId: ID!, id: ID!): Boolean!
+    shareRecipe(spaceId: ID!, id: ID!): Recipe!
+    copySharedRecipe(token: ID!, spaceId: ID!): Recipe!
 
     prepareRecipeImport(spaceId: ID!, files: [RecipeImportFileInput!]!): PrepareRecipeImportResult!
     startRecipeImport(spaceId: ID!, recipeId: ID!): Recipe!

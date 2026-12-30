@@ -53,6 +53,7 @@ export type Recipe = {
   draft: boolean;
   importStatus?: RecipeImportStatus | null;
   importError?: string | null;
+  shareToken?: string | null;
 };
 
 export type RecipeSummary = {

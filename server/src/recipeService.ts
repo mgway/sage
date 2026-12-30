@@ -3,11 +3,15 @@ import {ulid} from 'ulid';
 import type {PhotoType, RecipeType} from './dynamoTable.js';
 import {activeOnly, activeOrNull, cleanName, nowIso, photoThumbnailUrlFromOriginalUrl} from './graphql/helpers.js';
 import {
+    copyObject,
     getMediaUploadConfig,
     imageExtensionForContentType,
+    objectKeyFromPublicUrl,
     originalExists,
+    photoExtensionFromKey,
     presignPutOriginal,
     recipePhotoOriginalKey,
+    recipePhotoThumbKey,
     requireMediaUploadConfig,
     tagPhotoRemoved,
     urlsForPhotoKey,
@@ -93,6 +97,65 @@ export async function modifyRecipe(spaceId: string, id: string, input: RecipeWri
         throw new GraphQLError('Recipe not found');
     }
     return updated;
+}
+
+export async function shareRecipe(spaceId: string, id: string): Promise<RecipeType> {
+    const recipe = await requireRecipe(spaceId, id);
+    if (recipe.draft) {
+        throw new GraphQLError('Draft recipes cannot be shared');
+    }
+    if (recipe.shareToken) {
+        return recipe;
+    }
+    const shareToken = ulid();
+    await Recipes.update({
+        spaceId,
+        id,
+        shareToken,
+        modifiedAt: nowIso(),
+    });
+    const updated = await requireRecipe(spaceId, id);
+    if (updated.shareToken !== shareToken) {
+        throw new GraphQLError('Could not share the recipe');
+    }
+    return updated;
+}
+
+export async function sharedRecipe(token: string): Promise<RecipeType | null> {
+    const trimmed = token.trim();
+    if (!trimmed) {
+        return null;
+    }
+    const matches = await Recipes.find({gs3pk: `SHARE#${trimmed}`}, {index: 'gs3'});
+    const recipe = matches.map((entry) => activeOrNull(entry)).find((entry) => entry && !entry.draft && entry.shareToken === trimmed);
+    return recipe ?? null;
+}
+
+export async function copySharedRecipe(token: string, spaceId: string): Promise<RecipeType> {
+    const source = await sharedRecipe(token);
+    if (!source) {
+        throw new GraphQLError('Shared recipe not found');
+    }
+    const copied = await createRecipe(spaceId, {
+        title: source.title ?? 'Untitled recipe',
+        servings: source.servings ?? null,
+        prepMinutes: source.prepMinutes ?? null,
+        cookMinutes: source.cookMinutes ?? null,
+        notes: source.notes ?? null,
+        source: source.source ?? null,
+        tags: source.tags ?? [],
+        ingredients: (source.ingredients ?? []).map((ingredient) => ({
+            quantity: ingredient.quantity ?? null,
+            unit: ingredient.unit ?? null,
+            name: ingredient.name ?? '',
+            note: ingredient.note ?? null,
+            section: Boolean(ingredient.section),
+        })),
+        steps: (source.steps ?? []).map((step) => ({text: step.text ?? ''})),
+        draft: false,
+    });
+    await copyRecipePhotos(source.spaceId, source.id, spaceId, copied.id);
+    return (await Recipes.get({spaceId, id: copied.id})) ?? copied;
 }
 
 export async function deleteRecipe(spaceId: string, id: string): Promise<boolean> {
@@ -459,6 +522,52 @@ export async function syncRecipeCover(spaceId: string, recipeId: string): Promis
         coverThumbnailUrl: cover ? photoThumbnailUrlFromOriginalUrl(cover) : null,
         modifiedAt: nowIso(),
     });
+}
+
+async function copyRecipePhotos(
+    sourceSpaceId: string,
+    sourceRecipeId: string,
+    destinationSpaceId: string,
+    destinationRecipeId: string,
+): Promise<void> {
+    const media = getMediaUploadConfig();
+    if (!media) {
+        return;
+    }
+    const photos = activeOnly(await Photos.find({spaceId: sourceSpaceId, recipeId: sourceRecipeId}))
+        .sort((left, right) => (left.position ?? 0) - (right.position ?? 0));
+    const timestamp = nowIso();
+    for (const photo of photos) {
+        if (!photo.url) {
+            continue;
+        }
+        const sourceKey = objectKeyFromPublicUrl(media.publicBaseUrl, photo.url);
+        if (!sourceKey) {
+            continue;
+        }
+        const photoId = ulid();
+        const ext = photoExtensionFromKey(sourceKey);
+        const destinationKey = recipePhotoOriginalKey(destinationSpaceId, destinationRecipeId, photoId, ext);
+        const copied = await copyObject(media.bucket, sourceKey, destinationKey);
+        if (!copied) {
+            continue;
+        }
+        const sourceThumbKey = recipePhotoThumbKey(sourceSpaceId, sourceRecipeId, photo.id);
+        await copyObject(media.bucket, sourceThumbKey, recipePhotoThumbKey(destinationSpaceId, destinationRecipeId, photoId));
+        const urls = urlsForPhotoKey(media.publicBaseUrl, destinationKey);
+        await Photos.create({
+            id: photoId,
+            spaceId: destinationSpaceId,
+            recipeId: destinationRecipeId,
+            url: urls.originalUrl,
+            position: photo.position ?? 0,
+            tags: photo.tags ?? [],
+            ...(photo.fileName ? {fileName: photo.fileName} : {}),
+            createdAt: timestamp,
+            modifiedAt: timestamp,
+        });
+    }
+    await syncRecipeCover(destinationSpaceId, destinationRecipeId);
 }
 
 async function requireRecipe(spaceId: string, id: string): Promise<RecipeType> {

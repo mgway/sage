@@ -81,6 +81,7 @@ function handler(event) {
   uri = rewriteStaticId(uri, '/recipes/edit/');
   uri = rewriteStaticId(uri, '/grocery/list/');
   uri = rewriteStaticId(uri, '/recipes/print/');
+  uri = rewriteStaticId(uri, '/recipes/share/');
   if (uri.endsWith('.txt') && !uri.endsWith('/index.txt')) {
     uri = uri.slice(0, -4) + '/index.txt';
   }

@@ -1,4 +1,4 @@
-import {HeadObjectCommand, PutObjectCommand, PutObjectTaggingCommand, S3Client} from '@aws-sdk/client-s3';
+import {CopyObjectCommand, HeadObjectCommand, PutObjectCommand, PutObjectTaggingCommand, S3Client} from '@aws-sdk/client-s3';
 import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
 
 const s3 = new S3Client({});
@@ -37,6 +37,45 @@ export function imageExtensionForContentType(contentType: string): string | null
 
 export function recipePhotoOriginalKey(spaceId: string, recipeId: string, photoId: string, ext: string): string {
     return `spaces/${spaceId}/recipes/${recipeId}/photos/${photoId}/original.${ext}`;
+}
+
+export function recipePhotoThumbKey(spaceId: string, recipeId: string, photoId: string): string {
+    return `spaces/${spaceId}/recipes/${recipeId}/photos/${photoId}/thumb.webp`;
+}
+
+export function objectKeyFromPublicUrl(publicBaseUrl: string, url: string): string | null {
+    const trimmed = url.split('?')[0]?.trim() ?? '';
+    if (!trimmed) {
+        return null;
+    }
+    const base = publicBaseUrl.replace(/\/$/, '');
+    if (trimmed.startsWith(`${base}/`)) {
+        return decodeURIComponent(trimmed.slice(base.length + 1));
+    }
+    try {
+        const path = new URL(trimmed).pathname.replace(/^\/+/, '');
+        return path ? decodeURIComponent(path) : null;
+    } catch {
+        return null;
+    }
+}
+
+export function photoExtensionFromKey(objectKey: string): string {
+    const match = objectKey.match(/\.([a-z0-9]+)$/i);
+    return match?.[1]?.toLowerCase() || 'jpg';
+}
+
+export async function copyObject(bucket: string, sourceKey: string, destinationKey: string): Promise<boolean> {
+    try {
+        await s3.send(new CopyObjectCommand({
+            Bucket: bucket,
+            CopySource: `${bucket}/${sourceKey.split('/').map(encodeURIComponent).join('/')}`,
+            Key: destinationKey,
+        }));
+        return true;
+    } catch {
+        return false;
+    }
 }
 
 export function urlsForPhotoKey(publicBaseUrl: string, objectKey: string): {originalUrl: string; thumbnailUrl: string} {

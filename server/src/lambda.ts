@@ -53,7 +53,7 @@ async function cognitoAuthMiddleware(
     }
     const token = bearerToken(event);
     if (!token) {
-        return unauthorized();
+        return;
     }
     try {
         const payload = await cognitoVerifier().verify(token);

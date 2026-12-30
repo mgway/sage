@@ -55,6 +55,9 @@ export const fieldResolvers = {
         draft(parent: RecipeType) {
             return Boolean(parent.draft);
         },
+        shareToken(parent: RecipeType) {
+            return parent.shareToken ?? null;
+        },
         tags(parent: RecipeType) {
             return parent.tags ?? [];
         },

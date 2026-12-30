@@ -128,9 +128,12 @@ const schema = {
             importStatus: {type: String},
             importError: {type: String},
             importUrl: {type: String},
+            shareToken: {type: String},
             createdAt: {type: String},
             modifiedAt: {type: String},
             deletedAt: {type: String},
+            gs3pk: {type: String, value: 'SHARE#${shareToken}'},
+            gs3sk: {type: String, value: 'RECIPE#${id}'},
         },
         photo: {
             type: {type: String, value: 'photo', required: true},
