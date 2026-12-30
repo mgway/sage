@@ -13,8 +13,8 @@ import {SpaceSwitcher} from './SpaceSwitcher';
 import {ThemeToggle} from './ThemeToggle';
 import {Button} from './ui/button';
 import {Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger} from './ui/dialog';
-import {groceryListPath, isGroceryListPath, routeIdFromPath} from '@/lib/appRoutes';
-import {browserPathname} from '@/lib/useRouteId';
+import {groceryListPath} from '@/lib/appRoutes';
+import {useRouteId} from '@/lib/useRouteId';
 import {GROCERY_LISTS_QUERY} from '@/lib/graphqlDocuments';
 import {useSpace} from '@/lib/space';
 import type {GroceryListSummary} from '@/lib/types';
@@ -114,7 +114,7 @@ function SideNav({pathname, onNavigate}: {pathname: string; onNavigate?: () => v
         <div key={item.href}>
           <NavLink item={item} pathname={pathname} onNavigate={onNavigate} />
           {item.href === '/grocery' ? (
-            <GroceryListLinks pathname={pathname} onNavigate={onNavigate} />
+            <GroceryListLinks onNavigate={onNavigate} />
           ) : null}
         </div>
       ))}
@@ -151,23 +151,21 @@ function NavLink({
   );
 }
 
-function GroceryListLinks({pathname, onNavigate}: {pathname: string; onNavigate?: () => void}) {
+function GroceryListLinks({onNavigate}: {onNavigate?: () => void}) {
   const {selectedSpaceId} = useSpace();
   const {data} = useQuery<{groceryLists: GroceryListSummary[]}>(GROCERY_LISTS_QUERY, {
     variables: {spaceId: selectedSpaceId ?? ''},
     skip: !selectedSpaceId,
   });
   const lists = data?.groceryLists ?? [];
+  const currentId = useRouteId('/grocery/list');
   if (lists.length === 0) {
     return null;
   }
-  const listPath = browserPathname(pathname);
-  const onListPage = isGroceryListPath(listPath);
-  const currentId = routeIdFromPath(listPath, '/grocery/list');
   return (
     <ul className="mt-1 grid gap-0.5 pl-7">
       {lists.map((list) => {
-        const active = onListPage && currentId === list.id;
+        const active = currentId === list.id;
         return (
           <li key={list.id}>
             <Link

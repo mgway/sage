@@ -2,14 +2,12 @@
 
 import {useMutation, useQuery} from '@apollo/client/react';
 import {GroceryCartPlusIcon} from '@/components/GroceryCartPlusIcon';
-import {usePathname} from 'next/navigation';
 import {useEffect, useState, type FormEvent} from 'react';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
-import {isGroceryListPath, routeIdFromPath} from '@/lib/appRoutes';
-import {browserPathname} from '@/lib/useRouteId';
+import {useRouteId} from '@/lib/useRouteId';
 import {ADD_GROCERY_ITEMS_MUTATION, GROCERY_LISTS_QUERY, GROCERY_LIST_QUERY} from '@/lib/graphqlDocuments';
 import {ingredientNameKey} from '@/lib/ingredientName';
 import {useSpace} from '@/lib/space';
@@ -17,7 +15,6 @@ import type {GroceryList, GroceryListSummary} from '@/lib/types';
 
 export function QuickAddGroceryButton() {
   const {selectedSpaceId} = useSpace();
-  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [listId, setListId] = useState('');
@@ -30,9 +27,7 @@ export function QuickAddGroceryButton() {
   });
   const lists = listsData?.groceryLists ?? [];
 
-  const listPath = browserPathname(pathname);
-  const onListPage = isGroceryListPath(listPath);
-  const routeListId = onListPage ? routeIdFromPath(listPath, '/grocery/list') : null;
+  const routeListId = useRouteId('/grocery/list');
   const activeListId = listId || (routeListId && lists.some((list) => list.id === routeListId) ? routeListId : '') || lists[0]?.id || '';
 
   const {data: listData, loading: listLoading} = useQuery<{groceryList: GroceryList | null}>(GROCERY_LIST_QUERY, {

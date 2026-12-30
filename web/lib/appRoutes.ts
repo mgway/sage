@@ -39,12 +39,21 @@ export function routeIdFromPath(pathname: string, prefix: string): string | null
   }
 }
 
+/** True when the path is this dynamic route but the real id is not in the router path yet. */
+export function isUnresolvedStaticRoute(pathname: string, prefix: string): boolean {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  const base = prefix.replace(/\/+$/, '');
+  if (path === base) {
+    return true;
+  }
+  if (!path.startsWith(`${base}/`)) {
+    return false;
+  }
+  const segment = path.slice(base.length + 1).split('/')[0];
+  return !segment || segment === STATIC_ROUTE_ID;
+}
+
 export function recipePrintSizeFromPath(pathname: string): 'letter' | 'card' {
   const path = pathname.replace(/\/+$/, '');
   return path.endsWith('/card') ? 'card' : 'letter';
-}
-
-export function isGroceryListPath(pathname: string): boolean {
-  const path = pathname.replace(/\/+$/, '') || '/';
-  return path === '/grocery/list' || path.startsWith('/grocery/list/');
 }
