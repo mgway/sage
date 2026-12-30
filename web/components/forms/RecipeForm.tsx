@@ -281,14 +281,11 @@ export function RecipeForm({
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">Ingredients</h2>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => ingredients.append(emptySection)}>
-              Add section
-            </Button>
-            <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => ingredients.append(emptyIngredient)}>
-              Add ingredient
-            </Button>
-          </div>
+          <IngredientAddButtons
+            disabled={disabled}
+            onAddSection={() => ingredients.append(emptySection)}
+            onAddIngredient={() => ingredients.append(emptyIngredient)}
+          />
         </div>
         {form.formState.errors.ingredients?.message ? (
           <p className="text-sm text-red-600">{form.formState.errors.ingredients.message}</p>
@@ -311,6 +308,15 @@ export function RecipeForm({
             </div>
           </SortableContext>
         </DndContext>
+        {ingredients.fields.length > 1 ? (
+          <div className="flex justify-end">
+            <IngredientAddButtons
+              disabled={disabled}
+              onAddSection={() => ingredients.append(emptySection)}
+              onAddIngredient={() => ingredients.append(emptyIngredient)}
+            />
+          </div>
+        ) : null}
       </section>
 
       <section className="space-y-3">
@@ -336,6 +342,13 @@ export function RecipeForm({
             </div>
           </SortableContext>
         </DndContext>
+        {steps.fields.length > 1 ? (
+          <div className="flex justify-end">
+            <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => steps.append({text: ''})}>
+              Add step
+            </Button>
+          </div>
+        ) : null}
       </section>
 
       {form.formState.errors.servings ? <p className="text-sm text-red-600">{form.formState.errors.servings.message}</p> : null}
@@ -356,6 +369,27 @@ export function RecipeForm({
         ) : null}
       </div>
     </form>
+  );
+}
+
+function IngredientAddButtons({
+  disabled,
+  onAddSection,
+  onAddIngredient,
+}: {
+  disabled?: boolean;
+  onAddSection: () => void;
+  onAddIngredient: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={onAddSection}>
+        Add section
+      </Button>
+      <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={onAddIngredient}>
+        Add ingredient
+      </Button>
+    </div>
   );
 }
 
@@ -394,22 +428,24 @@ function SortableIngredientRow({
         <Input className="min-w-0 flex-1 font-medium" aria-label="Section name" placeholder="Section name" disabled={disabled} {...register(`ingredients.${index}.name`)} />
       ) : (
         <>
-          <Input aria-label="Quantity" placeholder="Qty" disabled={disabled} {...register(`ingredients.${index}.quantity`)} />
-          <Select
-            value={watch(`ingredients.${index}.unit`) || NO_UNIT}
-            onValueChange={(value) => setValue(`ingredients.${index}.unit`, value)}
-            disabled={disabled}
-          >
-            <SelectTrigger aria-label="Unit">
-              <SelectValue placeholder="Unit" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NO_UNIT}>No unit</SelectItem>
-              {UNITS.map((unit) => (
-                <SelectItem key={unit} value={unit}>{unitLabel(unit, '2')}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2 md:contents">
+            <Input aria-label="Quantity" placeholder="Qty" disabled={disabled} {...register(`ingredients.${index}.quantity`)} />
+            <Select
+              value={watch(`ingredients.${index}.unit`) || NO_UNIT}
+              onValueChange={(value) => setValue(`ingredients.${index}.unit`, value)}
+              disabled={disabled}
+            >
+              <SelectTrigger aria-label="Unit">
+                <SelectValue placeholder="Unit" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_UNIT}>No unit</SelectItem>
+                {UNITS.map((unit) => (
+                  <SelectItem key={unit} value={unit}>{unitLabel(unit, '2')}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <Input aria-label="Ingredient name" placeholder="Name" disabled={disabled} {...register(`ingredients.${index}.name`)} />
           <Input aria-label="Preparation note" placeholder="Preparation" disabled={disabled} {...register(`ingredients.${index}.note`)} />
         </>
