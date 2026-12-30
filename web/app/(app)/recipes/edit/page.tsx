@@ -1,6 +1,7 @@
 'use client';
 
 import {useMutation, useQuery} from '@apollo/client/react';
+import {Loader2} from 'lucide-react';
 import {useRouter, useSearchParams} from 'next/navigation';
 import {Suspense, useEffect, useRef, useState} from 'react';
 import {RecipePhotoSection} from '@/components/RecipePhotoSection';
@@ -101,7 +102,6 @@ function EditRecipeContent() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">{recipe.draft ? 'Draft recipe' : 'Edit recipe'}</h1>
-          {reading ? <p className="text-sm text-slate-500">Reading the recipe…</p> : null}
           {recipe.importStatus === 'FAILED' && recipe.importError ? (
             <p className="text-sm text-red-600">{recipe.importError} You can fill the recipe in by hand.</p>
           ) : null}
@@ -119,16 +119,33 @@ function EditRecipeContent() {
           </Button>
         </div>
       </div>
+      {reading ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="sticky top-16 z-20 flex items-start gap-3 rounded-xl border border-sage-400 bg-white px-4 py-4 shadow-sm"
+        >
+          <Loader2 className="mt-0.5 h-6 w-6 shrink-0 animate-spin text-sage-700" aria-hidden />
+          <div>
+            <p className="font-medium text-slate-950">Reading the recipe…</p>
+            <p className="mt-1 text-sm text-slate-600">
+              Ingredients, steps, and other details will appear here when reading finishes.
+            </p>
+          </div>
+        </div>
+      ) : null}
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
-      <RecipeForm
-        key={`${recipe.id}-${formGeneration}`}
-        initialValue={recipe}
-        draft={recipe.draft}
-        disabled={reading}
-        submitting={saving}
-        onSubmit={onSubmit}
-        onDiscard={recipe.draft ? discard : undefined}
-      />
+      <div className={reading ? 'pointer-events-none opacity-60' : undefined} aria-busy={reading}>
+        <RecipeForm
+          key={`${recipe.id}-${formGeneration}`}
+          initialValue={recipe}
+          draft={recipe.draft}
+          disabled={reading}
+          submitting={saving}
+          onSubmit={onSubmit}
+          onDiscard={recipe.draft ? discard : undefined}
+        />
+      </div>
       <RecipePhotoSection spaceId={selectedSpaceId} recipeId={recipe.id} photos={recipe.photos} />
     </div>
   );

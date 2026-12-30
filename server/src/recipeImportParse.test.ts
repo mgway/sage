@@ -43,6 +43,27 @@ describe('recipe import parse', () => {
         assert.deepEqual(recipe.steps, ['Simmer', 'Serve']);
     });
 
+    it('rewrites fraction glyphs as digits and a slash', () => {
+        const recipe = mapExtractedRecipe({
+            title: '½ Batch cookies',
+            notes: 'Use 1½ cups water',
+            ingredients: [
+                {quantity: '½', unit: 'cup', name: 'flour'},
+                {quantity: '1½', unit: 'tsp', name: 'salt'},
+                {quantity: 'to taste', unit: null, name: 'pepper', note: 'about ¼ tsp'},
+                {quantity: null, unit: null, name: 'milk', note: '1⁄2 cup if needed'},
+            ],
+            steps: ['Stir in ¾ cup sugar', 'Bake 1 ½ hours'],
+        });
+        assert.equal(recipe.title, '1/2 Batch cookies');
+        assert.equal(recipe.notes, 'Use 1 1/2 cups water');
+        assert.equal(recipe.ingredients[0]?.quantity, '0.5');
+        assert.equal(recipe.ingredients[1]?.quantity, '1.5');
+        assert.equal(recipe.ingredients[2]?.note, 'about 1/4 tsp; to taste');
+        assert.equal(recipe.ingredients[3]?.note, '1/2 cup if needed');
+        assert.deepEqual(recipe.steps, ['Stir in 3/4 cup sugar', 'Bake 1 1/2 hours']);
+    });
+
     it('keeps one cuisine and one course from suggested tags', () => {
         const recipe = mapExtractedRecipe({
             title: 'Hummus',

@@ -24,6 +24,7 @@ const SCHEMA_INSTRUCTIONS = `Return only JSON with this shape:
 }
 Units must be one of TSP, TBSP, CUP, PT, QT, GAL, FL_OZ, ML, L, OZ, LB, G, KG, PINCH, DASH, CLOVE, CAN, BUNCH, SLICE, PIECE, PACKAGE, or null.
 quantity is one number as a string, such as "0.5" or "2". If the amount is a range, "to taste", or not a number, set quantity to null and keep the original wording in note.
+Write fractions with digits and a slash, such as "1/2" or "1 1/2". Do not use fraction characters such as "½" or "¾" in any field.
 The ingredient name does not include the preparation. Put words such as "diced" in note.
 tags suggest the kind of dish. Include at most one cuisine and one course, inferred from the food even when not explicitly stated. Cuisine is a short lowercase name such as italian, american, mediterranean, mexican, french, indian, chinese, japanese, thai, greek, middle eastern, korean, or vietnamese. Course is one of main, appetizer, side, dessert, salad, soup, breakfast, snack, or drink. Omit a tag when you cannot tell. Do not add other labels such as weeknight or easy.`;
 

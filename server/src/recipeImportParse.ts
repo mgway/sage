@@ -147,7 +147,7 @@ function parseQuantity(value: unknown): {ok: true; quantity: string | null} | {o
     if (typeof value !== 'string') {
         return {ok: false, original: null};
     }
-    const trimmed = value.trim();
+    const trimmed = normalizeFractionGlyphs(value.trim()).replace(/\s+/g, ' ');
     if (!trimmed) {
         return {ok: true, quantity: null};
     }
@@ -284,8 +284,44 @@ function cleanText(value: unknown): string | null {
     if (typeof value !== 'string') {
         return null;
     }
-    const trimmed = value.trim().replace(/\s+/g, ' ');
+    const trimmed = normalizeFractionGlyphs(value).trim().replace(/\s+/g, ' ');
     return trimmed || null;
+}
+
+const FRACTION_GLYPHS: Record<string, string> = {
+    '¼': '1/4',
+    '½': '1/2',
+    '¾': '3/4',
+    '⅐': '1/7',
+    '⅑': '1/9',
+    '⅒': '1/10',
+    '⅓': '1/3',
+    '⅔': '2/3',
+    '⅕': '1/5',
+    '⅖': '2/5',
+    '⅗': '3/5',
+    '⅘': '4/5',
+    '⅙': '1/6',
+    '⅚': '5/6',
+    '⅛': '1/8',
+    '⅜': '3/8',
+    '⅝': '5/8',
+    '⅞': '7/8',
+    '⅟': '1/',
+    '↉': '0/3',
+};
+
+function normalizeFractionGlyphs(value: string): string {
+    return value
+        .replace(/[¼½¾⅐-⅟↉]/g, (glyph, offset: number, text: string) => {
+            const ascii = FRACTION_GLYPHS[glyph];
+            if (!ascii) {
+                return glyph;
+            }
+            const previous = text[offset - 1];
+            return previous && /\d/.test(previous) ? ` ${ascii}` : ascii;
+        })
+        .replace(/[⁄∕]/g, '/');
 }
 
 function joinNotes(left: string | null, right: string | null): string | null {
