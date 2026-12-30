@@ -13,9 +13,9 @@ function line(partial: Partial<GroceryLine> & Pick<GroceryLine, 'id' | 'name'>):
     };
 }
 
-function apply(lines: GroceryLine[], incoming: IncomingGroceryItem[]): GroceryLine[] {
+function apply(lines: GroceryLine[], incoming: IncomingGroceryItem[], place?: 'start' | 'end'): GroceryLine[] {
     let n = 0;
-    return applyIncomingItems(lines, incoming, () => `new-${++n}`);
+    return applyIncomingItems(lines, incoming, () => `new-${++n}`, place ? {place} : undefined);
 }
 
 describe('applyIncomingItems', () => {
@@ -102,5 +102,21 @@ describe('applyIncomingItems', () => {
         );
         assert.equal(result[2]?.position, 6);
         assert.equal(result[1]?.position, 5);
+    });
+
+    it('places new lines at the top in add order and shifts existing positions', () => {
+        const result = apply(
+            [
+                line({id: 'a', name: 'eggs', quantity: '6', unit: 'PIECE', position: 0}),
+                line({id: 'b', name: 'bread', position: 1}),
+            ],
+            [
+                {name: 'milk'},
+                {name: 'butter'},
+            ],
+            'start',
+        );
+        assert.deepEqual(result.map((item) => item.name), ['milk', 'butter', 'eggs', 'bread']);
+        assert.deepEqual(result.map((item) => item.position), [0, 1, 2, 3]);
     });
 });

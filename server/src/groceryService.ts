@@ -63,7 +63,7 @@ export async function addGroceryItems(
     const before = (await loadItems(spaceId, listId)).map(toLine);
     let after: GroceryLine[];
     try {
-        after = applyIncomingItems(before, items, () => ulid(), {merge});
+        after = applyIncomingItems(before, items, () => ulid(), {merge, place: 'start'});
     } catch (error) {
         throw new GraphQLError(error instanceof Error ? error.message : 'Could not add items');
     }
@@ -91,6 +91,7 @@ export async function addGroceryItems(
             id: line.id,
             quantity: line.quantity,
             unit: line.unit,
+            position: line.position,
             modifiedAt: timestamp,
         });
     }

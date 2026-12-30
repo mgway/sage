@@ -30,17 +30,25 @@ export type IncomingGroceryItem = {
  * Matching ignores notes. A merge keeps the note already on the line.
  * A new line is appended and keeps the incoming note.
  * Checked lines are not merge targets.
+ * With place "start", new lines move to the top in the order they were added.
  */
 export function applyIncomingItems(
     lines: GroceryLine[],
     incoming: IncomingGroceryItem[],
     nextId: () => string,
-    options?: {merge?: boolean},
+    options?: {merge?: boolean; place?: 'start' | 'end'},
 ): GroceryLine[] {
     const merge = options?.merge ?? true;
+    const place = options?.place ?? 'end';
+    const existingIds = new Set(lines.map((line) => line.id));
     let current = lines.map((line) => ({...line}));
     for (const item of incoming) {
         current = applyOne(current, item, nextId, merge);
+    }
+    if (place === 'start') {
+        const created = current.filter((line) => !existingIds.has(line.id));
+        const kept = current.filter((line) => existingIds.has(line.id));
+        current = [...created, ...kept].map((line, position) => ({...line, position}));
     }
     return current;
 }
@@ -58,7 +66,11 @@ export function groceryLineChanges(before: GroceryLine[], after: GroceryLine[]):
             create.push(line);
             continue;
         }
-        if (previous.quantity !== line.quantity || previous.unit !== line.unit) {
+        if (
+            previous.quantity !== line.quantity
+            || previous.unit !== line.unit
+            || previous.position !== line.position
+        ) {
             update.push(line);
         }
     }
