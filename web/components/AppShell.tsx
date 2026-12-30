@@ -4,8 +4,8 @@ import {useQuery} from '@apollo/client/react';
 import {signOut} from 'aws-amplify/auth';
 import {BookOpen, Menu, ShoppingCart, UtensilsCrossed} from 'lucide-react';
 import Link from 'next/link';
-import {usePathname, useRouter, useSearchParams} from 'next/navigation';
-import {Suspense, useState} from 'react';
+import {usePathname, useRouter} from 'next/navigation';
+import {useState} from 'react';
 import {AccountMenu} from './AccountMenu';
 import {KeepAwakeButton} from './KeepAwakeButton';
 import {QuickAddGroceryButton} from './QuickAddGroceryButton';
@@ -13,6 +13,8 @@ import {SpaceSwitcher} from './SpaceSwitcher';
 import {ThemeToggle} from './ThemeToggle';
 import {Button} from './ui/button';
 import {Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger} from './ui/dialog';
+import {groceryListPath, isGroceryListPath, routeIdFromPath} from '@/lib/appRoutes';
+import {browserPathname} from '@/lib/useRouteId';
 import {GROCERY_LISTS_QUERY} from '@/lib/graphqlDocuments';
 import {useSpace} from '@/lib/space';
 import type {GroceryListSummary} from '@/lib/types';
@@ -112,9 +114,7 @@ function SideNav({pathname, onNavigate}: {pathname: string; onNavigate?: () => v
         <div key={item.href}>
           <NavLink item={item} pathname={pathname} onNavigate={onNavigate} />
           {item.href === '/grocery' ? (
-            <Suspense fallback={null}>
-              <GroceryListLinks pathname={pathname} onNavigate={onNavigate} />
-            </Suspense>
+            <GroceryListLinks pathname={pathname} onNavigate={onNavigate} />
           ) : null}
         </div>
       ))}
@@ -153,7 +153,6 @@ function NavLink({
 
 function GroceryListLinks({pathname, onNavigate}: {pathname: string; onNavigate?: () => void}) {
   const {selectedSpaceId} = useSpace();
-  const searchParams = useSearchParams();
   const {data} = useQuery<{groceryLists: GroceryListSummary[]}>(GROCERY_LISTS_QUERY, {
     variables: {spaceId: selectedSpaceId ?? ''},
     skip: !selectedSpaceId,
@@ -162,8 +161,9 @@ function GroceryListLinks({pathname, onNavigate}: {pathname: string; onNavigate?
   if (lists.length === 0) {
     return null;
   }
-  const onListPage = (pathname.replace(/\/+$/, '') || '/') === '/grocery/list';
-  const currentId = searchParams.get('id');
+  const listPath = browserPathname(pathname);
+  const onListPage = isGroceryListPath(listPath);
+  const currentId = routeIdFromPath(listPath, '/grocery/list');
   return (
     <ul className="mt-1 grid gap-0.5 pl-7">
       {lists.map((list) => {
@@ -171,7 +171,7 @@ function GroceryListLinks({pathname, onNavigate}: {pathname: string; onNavigate?
         return (
           <li key={list.id}>
             <Link
-              href={`/grocery/list?id=${encodeURIComponent(list.id)}`}
+              href={groceryListPath(list.id)}
               title={list.name}
               onClick={onNavigate}
               className={cn(

@@ -10,6 +10,7 @@ import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {CREATE_GROCERY_LIST_MUTATION, DELETE_GROCERY_LIST_MUTATION, GROCERY_LISTS_QUERY, RENAME_GROCERY_LIST_MUTATION} from '@/lib/graphqlDocuments';
+import {groceryListPath} from '@/lib/appRoutes';
 import {useSpace} from '@/lib/space';
 import type {GroceryListSummary} from '@/lib/types';
 
@@ -42,7 +43,7 @@ export default function GroceryListsPage() {
         {lists.map((list) => (
           <li key={list.id} className="relative flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4 hover:bg-slate-50">
             <Link
-              href={`/grocery/list?id=${encodeURIComponent(list.id)}`}
+              href={groceryListPath(list.id)}
               className="absolute inset-0 rounded-lg"
               aria-label={`Open ${list.name}`}
             />

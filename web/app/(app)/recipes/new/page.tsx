@@ -5,6 +5,7 @@ import {useRouter} from 'next/navigation';
 import {useState} from 'react';
 import {RecipeForm} from '@/components/forms/RecipeForm';
 import {CREATE_RECIPE_MUTATION, RECIPES_QUERY} from '@/lib/graphqlDocuments';
+import {recipeEditPath} from '@/lib/appRoutes';
 import {useSpace} from '@/lib/space';
 import type {RecipeWriteInput} from '@/lib/types';
 
@@ -25,7 +26,7 @@ export default function NewRecipePage() {
       const {data} = await createRecipe({variables: {spaceId: selectedSpaceId, input: {...input, draft: false}}});
       const id = data?.createRecipe.id;
       if (id) {
-        router.push(`/recipes/edit?id=${encodeURIComponent(id)}`);
+        router.push(recipeEditPath(id));
       }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not create the recipe');

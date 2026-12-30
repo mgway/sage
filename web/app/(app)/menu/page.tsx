@@ -15,6 +15,7 @@ import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog';
 import {formatDuration} from '@/lib/duration';
 import {CLEAR_MENU_MUTATION, MARK_MENU_RECIPES_GROCERY_ADDED_MUTATION, MENU_QUERY, REMOVE_RECIPE_FROM_MENU_MUTATION} from '@/lib/graphqlDocuments';
+import {recipeEditPath, recipeViewPath} from '@/lib/appRoutes';
 import {useSpace} from '@/lib/space';
 import type {Menu, MenuRecipe} from '@/lib/types';
 
@@ -97,8 +98,7 @@ export default function MenuPage() {
   }
 
   function recipeHref(recipe: MenuRecipe): string {
-    const path = recipe.draft ? '/recipes/edit' : '/recipes/view';
-    return `${path}?id=${encodeURIComponent(recipe.id)}`;
+    return recipe.draft ? recipeEditPath(recipe.id) : recipeViewPath(recipe.id);
   }
 
   function chooseView(next: 'cards' | 'table') {

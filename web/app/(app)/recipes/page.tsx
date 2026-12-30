@@ -16,6 +16,7 @@ import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, Di
 import {Input} from '@/components/ui/input';
 import {formatDuration} from '@/lib/duration';
 import {DELETE_RECIPE_MUTATION, RECIPES_QUERY} from '@/lib/graphqlDocuments';
+import {recipeEditPath, recipeViewPath} from '@/lib/appRoutes';
 import {useSpace} from '@/lib/space';
 import type {RecipeSummary} from '@/lib/types';
 
@@ -134,8 +135,7 @@ export default function RecipesPage() {
   ], [selectedSpaceId]);
 
   function recipeHref(recipe: RecipeSummary, edit = false): string {
-    const path = edit || recipe.draft ? '/recipes/edit' : '/recipes/view';
-    return `${path}?id=${encodeURIComponent(recipe.id)}`;
+    return edit || recipe.draft ? recipeEditPath(recipe.id) : recipeViewPath(recipe.id);
   }
 
   function chooseView(next: ListView) {

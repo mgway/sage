@@ -16,6 +16,7 @@ import {
   START_RECIPE_COLLECTION_IMPORT_MUTATION,
   START_RECIPE_IMPORT_MUTATION,
 } from '@/lib/graphqlDocuments';
+import {recipeEditPath} from '@/lib/appRoutes';
 import {useSpace} from '@/lib/space';
 
 const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -91,7 +92,7 @@ export default function ImportRecipePage() {
         await putPhoto(file, upload.uploadUrl, upload.contentType);
       }
       await startRecipe({variables: {spaceId: selectedSpaceId, recipeId: prepared.recipe.id}});
-      router.push(`/recipes/edit?id=${encodeURIComponent(prepared.recipe.id)}`);
+      router.push(recipeEditPath(prepared.recipe.id));
     } catch (caught) {
       setRecipeError(caught instanceof Error ? caught.message : 'Could not import the recipe');
     } finally {
@@ -173,7 +174,7 @@ export default function ImportRecipePage() {
       if (!created) {
         throw new Error('Could not start the import');
       }
-      router.push(`/recipes/edit?id=${encodeURIComponent(created.id)}`);
+      router.push(recipeEditPath(created.id));
     } catch (caught) {
       setUrlError(caught instanceof Error ? caught.message : 'Could not import the recipe');
     } finally {

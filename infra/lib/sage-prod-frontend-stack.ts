@@ -50,12 +50,41 @@ export class SageProdFrontendStack extends cdk.Stack {
         // Next's embedded route payload. Rewrite extension-less paths to `…/index.html` instead.
         const urlRewrite = new cloudfront.Function(this, 'StaticExportUriRewrite', {
             comment: 'Map SPA paths to Next static export objects (…/index.html)',
-            code: cloudfront.FunctionCode.fromInline(`function handler(event) {
+            code: cloudfront.FunctionCode.fromInline(`function rewriteStaticId(uri, prefix) {
+  if (uri.indexOf(prefix) !== 0) {
+    return uri;
+  }
+  var rest = uri.slice(prefix.length);
+  if (!rest) {
+    return uri;
+  }
+  var slash = rest.indexOf('/');
+  var id = slash === -1 ? rest : rest.slice(0, slash);
+  var tail = slash === -1 ? '' : rest.slice(slash);
+  var flight = '';
+  if (id.length > 4 && id.slice(-4) === '.txt') {
+    flight = '.txt';
+    id = id.slice(0, -4);
+  }
+  if (!id || id === '_' || id.indexOf('.') !== -1) {
+    return uri;
+  }
+  return prefix + '_' + flight + tail;
+}
+function handler(event) {
   var request = event.request;
   var uri = request.uri;
   if (uri.startsWith('/_next/')) {
     return request;
   }
+  uri = rewriteStaticId(uri, '/recipes/view/');
+  uri = rewriteStaticId(uri, '/recipes/edit/');
+  uri = rewriteStaticId(uri, '/grocery/list/');
+  uri = rewriteStaticId(uri, '/recipes/print/');
+  if (uri.endsWith('.txt') && !uri.endsWith('/index.txt')) {
+    uri = uri.slice(0, -4) + '/index.txt';
+  }
+  request.uri = uri;
   var parts = uri.split('/').filter(function (s) { return s.length > 0; });
   var last = parts.length > 0 ? parts[parts.length - 1] : '';
   if (last.indexOf('.') !== -1) {

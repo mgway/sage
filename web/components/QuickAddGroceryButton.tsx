@@ -2,29 +2,22 @@
 
 import {useMutation, useQuery} from '@apollo/client/react';
 import {GroceryCartPlusIcon} from '@/components/GroceryCartPlusIcon';
-import {usePathname, useSearchParams} from 'next/navigation';
-import {Suspense, useEffect, useState, type FormEvent} from 'react';
+import {usePathname} from 'next/navigation';
+import {useEffect, useState, type FormEvent} from 'react';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
+import {isGroceryListPath, routeIdFromPath} from '@/lib/appRoutes';
+import {browserPathname} from '@/lib/useRouteId';
 import {ADD_GROCERY_ITEMS_MUTATION, GROCERY_LISTS_QUERY, GROCERY_LIST_QUERY} from '@/lib/graphqlDocuments';
 import {ingredientNameKey} from '@/lib/ingredientName';
 import {useSpace} from '@/lib/space';
 import type {GroceryList, GroceryListSummary} from '@/lib/types';
 
 export function QuickAddGroceryButton() {
-  return (
-    <Suspense fallback={null}>
-      <QuickAddGroceryInner />
-    </Suspense>
-  );
-}
-
-function QuickAddGroceryInner() {
   const {selectedSpaceId} = useSpace();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [listId, setListId] = useState('');
@@ -37,8 +30,9 @@ function QuickAddGroceryInner() {
   });
   const lists = listsData?.groceryLists ?? [];
 
-  const onListPage = (pathname.replace(/\/+$/, '') || '/') === '/grocery/list';
-  const routeListId = onListPage ? searchParams.get('id') : null;
+  const listPath = browserPathname(pathname);
+  const onListPage = isGroceryListPath(listPath);
+  const routeListId = onListPage ? routeIdFromPath(listPath, '/grocery/list') : null;
   const activeListId = listId || (routeListId && lists.some((list) => list.id === routeListId) ? routeListId : '') || lists[0]?.id || '';
 
   const {data: listData, loading: listLoading} = useQuery<{groceryList: GroceryList | null}>(GROCERY_LIST_QUERY, {
