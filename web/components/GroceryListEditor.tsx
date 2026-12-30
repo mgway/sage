@@ -22,7 +22,8 @@ import {GripVertical, Pencil, Trash2} from 'lucide-react';
 import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {GroceryItemForm, GroceryLineAddForm, type GroceryItemFormValues} from '@/components/forms/GroceryItemForm';
 import {Button} from '@/components/ui/button';
-import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog';
+import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog';
+import {Label} from '@/components/ui/label';
 import {
   ADD_GROCERY_ITEMS_MUTATION,
   CLEAR_CHECKED_GROCERY_ITEMS_MUTATION,
@@ -33,6 +34,8 @@ import {
 } from '@/lib/graphqlDocuments';
 import type {GroceryItem} from '@/lib/types';
 import {formatAmount} from '@/lib/units';
+
+let skipDeleteConfirmUntilReload = false;
 
 export function GroceryListEditor({
   spaceId,
@@ -49,6 +52,8 @@ export function GroceryListEditor({
 }) {
   const [rows, setRows] = useState(items);
   const [editing, setEditing] = useState<GroceryItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<GroceryItem | null>(null);
+  const [skipConfirmChecked, setSkipConfirmChecked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingSaves, setPendingSaves] = useState(0);
   const rowsRef = useRef(rows);
@@ -193,6 +198,27 @@ export function GroceryListEditor({
     setEditing(null);
   }
 
+  function requestDelete(item: GroceryItem) {
+    if (skipDeleteConfirmUntilReload) {
+      void deleteItem({variables: {spaceId, listId, itemId: item.id}});
+      return;
+    }
+    setSkipConfirmChecked(false);
+    setDeleteTarget(item);
+  }
+
+  function confirmDelete() {
+    if (!deleteTarget) {
+      return;
+    }
+    if (skipConfirmChecked) {
+      skipDeleteConfirmUntilReload = true;
+    }
+    const itemId = deleteTarget.id;
+    setDeleteTarget(null);
+    void deleteItem({variables: {spaceId, listId, itemId}});
+  }
+
   const checkedCount = rows.filter((row) => row.checked).length;
 
   return (
@@ -222,7 +248,7 @@ export function GroceryListEditor({
                   item={item}
                   onChecked={(checked) => setChecked(item.id, checked)}
                   onEdit={() => setEditing(item)}
-                  onDelete={() => void deleteItem({variables: {spaceId, listId, itemId: item.id}})}
+                  onDelete={() => requestDelete(item)}
                 />
               ))}
             </ul>
@@ -242,6 +268,31 @@ export function GroceryListEditor({
               onSubmit={saveEdit}
             />
           ) : null}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete {deleteTarget?.name}?</DialogTitle>
+          </DialogHeader>
+          <div className="flex items-center gap-2">
+            <input
+              id="skip-grocery-item-delete-confirm"
+              type="checkbox"
+              checked={skipConfirmChecked}
+              className="size-4 shrink-0 accent-sage-700"
+              onChange={(event) => setSkipConfirmChecked(event.target.checked)}
+            />
+            <Label htmlFor="skip-grocery-item-delete-confirm" className="font-normal">
+              Don't ask for confirmation this session
+            </Label>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button type="button" variant="destructive" onClick={confirmDelete}>
+              Delete
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
