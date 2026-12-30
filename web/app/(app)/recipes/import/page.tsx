@@ -305,7 +305,6 @@ function PhotoPicker({
         ref={inputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"
-        capture="environment"
         multiple
         disabled={disabled}
         className="mt-3 block w-full text-sm"
